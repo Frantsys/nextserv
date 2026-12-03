@@ -3,23 +3,25 @@ import { Image } from "expo-image";
 import { MapPin } from "lucide-react-native";
 import { EstablishmentCard } from "@/components/molecules/EstablishmentCard";
 import { ESTABLISHMENTS } from "@/mocks";
-import { assets, colors, fonts } from "@/theme";
+import { useFavoriteIds } from "@/favorites";
+import { assets, colors, fonts, opacities } from "@/theme";
 
 const NEARBY = [...ESTABLISHMENTS].sort((a, b) => a.proximity_meters - b.proximity_meters);
 
 export default function Home() {
+    const favorites = useFavoriteIds();
     return (
         <View style={styles.container}>
             <Image source={assets.mapBackground} style={styles.map} contentFit="cover" />
             <View style={styles.pin}>
-                <MapPin size={28} color="#fff" fill={colors.primary["DEFAULT"]} />
+                <MapPin size={28} color={colors.white["DEFAULT"]} fill={colors.primary["DEFAULT"]} />
             </View>
 
             <View style={styles.sheet}>
                 <ScrollView contentContainerStyle={styles.sheetContent}>
                     <Text style={styles.title}>Locais Próximos</Text>
                     {NEARBY.map((item) => (
-                        <EstablishmentCard key={item.id} item={item} />
+                        <EstablishmentCard key={item.id} item={item} favorite={favorites.includes(item.id)} />
                     ))}
                 </ScrollView>
             </View>
@@ -49,9 +51,9 @@ const styles = StyleSheet.create({
         marginTop: 355,
         borderTopLeftRadius: 24,
         borderTopRightRadius: 24,
-        backgroundColor: "#fff",
-        shadowColor: "#000",
-        shadowOpacity: 0.06,
+        backgroundColor: colors.white["DEFAULT"],
+        shadowColor: colors.shadow["DEFAULT"],
+        shadowOpacity: opacities.shadow.soft,
         shadowRadius: 12,
         shadowOffset: { width: 0, height: -2 },
         elevation: 4,
