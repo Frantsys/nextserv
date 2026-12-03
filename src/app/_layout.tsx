@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Stack, useRouter } from "expo-router";
 import * as SplashScreen from 'expo-splash-screen';
+import Toast from 'react-native-toast-message';
 import { View, ActivityIndicator, Text, StyleSheet } from "react-native";
 import { colors, fonts } from "@/theme";
 
@@ -55,6 +56,7 @@ export default function RootLayout() {
   }
 
   return (
+    <>
     <Stack>
       <Stack.Screen 
         name="index" 
@@ -80,11 +82,18 @@ export default function RootLayout() {
         }} 
       />
 
-      <Stack.Screen 
-        name="(tabs)" 
-        options={{ headerShown: false }} 
+      <Stack.Screen
+        name="(tabs)"
+        options={{ headerShown: false }}
+      />
+
+      <Stack.Screen
+        name="establishment/[id]"
+        options={{ headerShown: false }}
       />
     </Stack>
+    <Toast />
+    </>
   );
 }
 
