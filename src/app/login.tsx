@@ -22,6 +22,7 @@ export default function Login() {
                 <Button
             variant="secondary"
             styles={styles.backButton}
+            accessibilityLabel="Voltar"
 
             onPress={() => router.replace("/")}
             >
@@ -135,7 +136,7 @@ const styles = StyleSheet.create({
     }, 
     logoText: {
         fontFamily: fonts.heading.semiBold,
-        color: "#fff",
+        color: colors.white["DEFAULT"],
         fontSize: 32
     }
 })
