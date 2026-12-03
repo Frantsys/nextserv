@@ -99,9 +99,84 @@ export const colors = {
     40: "#94A3B866",
     20: "#94A3B833",
   },
-  
-  
+  white: {
+    DEFAULT: "#ffffff",
+    80: "#ffffffCC",
+    60: "#ffffff99",
+    40: "#ffffff66",
+    20: "#ffffff33",
+  },
+  shadow: {
+    DEFAULT: "#000000",
+    80: "#000000CC",
+    60: "#00000099",
+    40: "#00000066",
+    20: "#00000033",
+  },
+  subtle_foreground: {
+    DEFAULT: "#64748B",
+    80: "#64748BCC",
+    60: "#64748B99",
+    40: "#64748B66",
+    20: "#64748B33",
+  },
+  secondary_text: {
+    DEFAULT: "#0F766E",
+    80: "#0F766ECC",
+    60: "#0F766E99",
+    40: "#0F766E66",
+    20: "#0F766E33",
+  },
+  primary_soft: {
+    DEFAULT: "#DBE4FB",
+    80: "#DBE4FBCC",
+    60: "#DBE4FB99",
+    40: "#DBE4FB66",
+    20: "#DBE4FB33",
+  },
+  badge: {
+    DEFAULT: "#C9D7FB",
+    80: "#C9D7FBCC",
+    60: "#C9D7FB99",
+    40: "#C9D7FB66",
+    20: "#C9D7FB33",
+  },
+  badge_foreground: {
+    DEFAULT: "#1D4ED8",
+    80: "#1D4ED8CC",
+    60: "#1D4ED899",
+    40: "#1D4ED866",
+    20: "#1D4ED833",
+  },
+  rating: {
+    DEFAULT: "#F59E0B",
+    80: "#F59E0BCC",
+    60: "#F59E0B99",
+    40: "#F59E0B66",
+    20: "#F59E0B33",
+  },
+  selected: {
+    DEFAULT: "#E5E7EB",
+    80: "#E5E7EBCC",
+    60: "#E5E7EB99",
+    40: "#E5E7EB66",
+    20: "#E5E7EB33",
+  },
+  transparent: { DEFAULT: "transparent" },
+  ripple: { light: "rgba(255, 255, 255, 0.3)", dark: "rgba(0, 0, 0, 0.1)" },
 }
+
+export const opacities = {
+  shadow: {
+    subtle: 0.04,
+    soft: 0.06,
+    medium: 0.08,
+    glow: 0.25,
+  },
+  pressed: 0.8,
+  pressedStrong: 0.6,
+  disabled: 0.5,
+} as const;
 
 export const constants = {
   radius: 32,

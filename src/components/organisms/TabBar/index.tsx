@@ -1,4 +1,4 @@
-import { colors } from "@/theme";
+import { colors, opacities } from "@/theme";
 import { BottomTabBarProps } from "expo-router/build/react-navigation/bottom-tabs";
 import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -37,7 +37,7 @@ export function TabBar({
 
                     const Icon = options.tabBarIcon;
                     const color = isCenter
-                        ? "#fff"
+                        ? colors.white["DEFAULT"]
                         : isFocused
                             ? options.tabBarActiveTintColor ?? colors.primary["DEFAULT"]
                             : options.tabBarInactiveTintColor ?? colors.muted_foreground["DEFAULT"];
@@ -75,9 +75,9 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-        backgroundColor: "#fff",
-        shadowColor: "#000",
-        shadowOpacity: 0.08,
+        backgroundColor: colors.white["DEFAULT"],
+        shadowColor: colors.shadow["DEFAULT"],
+        shadowOpacity: opacities.shadow.medium,
         shadowRadius: 16,
         shadowOffset: { width: 0, height: 4 },
         elevation: 6,
@@ -96,7 +96,7 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         backgroundColor: colors.primary["DEFAULT"],
         shadowColor: colors.primary["DEFAULT"],
-        shadowOpacity: 0.25,
+        shadowOpacity: opacities.shadow.glow,
         shadowRadius: 12,
         shadowOffset: { width: 0, height: 4 },
         elevation: 8,

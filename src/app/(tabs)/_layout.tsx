@@ -10,7 +10,7 @@ export default function TabsLayout() {
             screenOptions={{
                 headerShown: false,
                 tabBarActiveTintColor: colors.primary["DEFAULT"],
-                tabBarInactiveTintColor: "#64748B",
+                tabBarInactiveTintColor: colors.subtle_foreground["DEFAULT"],
             }}
         >
             <Tabs.Screen

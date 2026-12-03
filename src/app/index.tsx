@@ -110,12 +110,12 @@ const styles = StyleSheet.create({
   },
   logoText: {
     fontFamily: fonts.heading.semiBold,
-    color: "#fff",
+    color: colors.white["DEFAULT"],
     fontSize: 32,
   },
   slogan: {
     fontFamily: fonts.heading.semiBold,
-    color: "#fff",
+    color: colors.white["DEFAULT"],
     fontSize: 20,
   },
   actions: {
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
   },
   primaryLabel: {
     fontFamily: fonts.heading.semiBold,
-    color: "#fff",
+    color: colors.white["DEFAULT"],
     fontSize: 16,
   },
   secondaryLabel: {

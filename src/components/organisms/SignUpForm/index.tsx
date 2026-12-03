@@ -127,6 +127,6 @@ const styles = StyleSheet.create({
     primaryLabel: {
         fontFamily: fonts.sans.medium,
         fontSize: 16,
-        color: "#fff",
+        color: colors.white["DEFAULT"],
     },
 });
