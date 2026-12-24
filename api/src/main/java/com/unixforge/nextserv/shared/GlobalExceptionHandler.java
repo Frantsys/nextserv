@@ -2,6 +2,7 @@ package com.unixforge.nextserv.shared;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -50,6 +51,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<Object> handleBusiness(BusinessException ex) {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of());
+    }
+
+    // Parâmetro que não é UTF-8 válido, como ?query=%E9
+    @ExceptionHandler(InvalidParameterException.class)
+    public ResponseEntity<Object> handleUndecodableParameter(InvalidParameterException ex) {
+        return build(HttpStatus.BAD_REQUEST, "Requisição inválida", Map.of());
     }
 
     @ExceptionHandler(BadCredentialsException.class)
