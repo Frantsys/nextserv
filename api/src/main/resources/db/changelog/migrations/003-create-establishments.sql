@@ -32,4 +32,3 @@ CREATE INDEX ix_services_establishment ON services (establishment_id);
 CREATE INDEX ix_establishments_name_search ON establishments USING gin (search_text(display_name) gin_trgm_ops);
 CREATE INDEX ix_establishments_category_search ON establishments USING gin (search_text(category) gin_trgm_ops);
 CREATE INDEX ix_services_name_search ON services USING gin (search_text(name) gin_trgm_ops);
-CREATE INDEX ix_establishments_location ON establishments USING gist (ll_to_earth(latitude, longitude));

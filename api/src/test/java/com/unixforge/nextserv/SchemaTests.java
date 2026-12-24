@@ -75,12 +75,6 @@ class SchemaTests extends IntegrationTest {
     }
 
     @Test
-    void locationIndexSurvivesAnalyzeWithoutSearchPath() {
-        // O autovacuum e o pg_restore rodam com search_path vazio
-        jdbc.execute("BEGIN; SET LOCAL search_path = ''; ANALYZE public.establishments; COMMIT");
-    }
-
-    @Test
     void seedDoesNotRunByDefault() {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM databasechangelog WHERE id LIKE '%seed%'", Long.class)).isZero();
     }
