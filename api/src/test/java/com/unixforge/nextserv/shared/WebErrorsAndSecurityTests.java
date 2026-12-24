@@ -9,9 +9,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.web.ErrorResponseException;
@@ -22,9 +27,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Base64;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -90,6 +99,9 @@ class WebErrorsAndSecurityTests extends IntegrationTest {
 
     private final UUID user = UUID.randomUUID();
 
+    @Autowired
+    private JwtEncoder jwtEncoder;
+
     @ParameterizedTest
     @ValueSource(strings = {"/v1/api/auth/me", "/v1/api/favorites", "/v1/api/schedules", "/actuator/env", "/qualquer"})
     void protectedRoutesAnswer401AsJson(String path) throws Exception {
@@ -134,7 +146,12 @@ class WebErrorsAndSecurityTests extends IntegrationTest {
         String valid = bearer(user);
         String tampered = valid.substring(0, valid.lastIndexOf('.') + 1) + "A".repeat(43);
 
-        for (String token : new String[]{expired, tampered, "Bearer lixo"}) {
+        String none = "Bearer " + base64("{\"alg\":\"none\"}") + "." + valid.split("\\.")[1] + ".";
+        SecretKey otherKey = new SecretKeySpec(new byte[32], "HmacSHA256");
+        String otherSignature = sign(NimbusJwtEncoder.withSecretKey(otherKey).build(), user.toString());
+        String notUuid = sign(jwtEncoder, "admin");
+
+        for (String token : new String[]{expired, tampered, none, otherSignature, notUuid, "Bearer lixo"}) {
             for (String path : new String[]{"/probe/me", "/v1/api/establishments"}) {
                 expectError(mvc.perform(get(path).header("Authorization", token)), 401, "Token ausente, inválido ou expirado");
             }
@@ -185,6 +202,16 @@ class WebErrorsAndSecurityTests extends IntegrationTest {
     void unexpectedErrorsDoNotLeakDetails() throws Exception {
         expectError(mvc.perform(authorized(get("/probe/boom"))), 500, "Erro interno do servidor")
                 .andExpect(content().string(not(containsString("detalhe-interno"))));
+    }
+
+    private static String base64(String text) {
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String sign(JwtEncoder encoder, String subject) {
+        JwtClaimsSet claims = JwtClaimsSet.builder().subject(subject).expiresAt(Instant.now().plusSeconds(3600)).build();
+
+        return "Bearer " + encoder.encode(JwtEncoderParameters.from(claims)).getTokenValue();
     }
 
     private MockHttpServletRequestBuilder authorized(MockHttpServletRequestBuilder request) {
