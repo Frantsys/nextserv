@@ -201,7 +201,7 @@ class ScheduleTests extends IntegrationTest {
         create(ana, "{}").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fields.serviceId").isString())
                 .andExpect(jsonPath("$.fields.day").isString())
-                .andExpect(jsonPath("$.fields.startTime").isString());
+                .andExpect(jsonPath("$.fields.start_time").isString());
         create(ana, "{").andExpect(status().isBadRequest());
         create(ana, """
                 {"serviceId": "%s", "day": "2026-03-11T23:00:00Z", "start_time": "9:00"}""".formatted(corte))

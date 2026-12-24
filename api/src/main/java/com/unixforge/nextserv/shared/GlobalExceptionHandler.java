@@ -1,5 +1,6 @@
 package com.unixforge.nextserv.shared;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tomcat.util.http.InvalidParameterException;
@@ -13,6 +14,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
+import org.springframework.util.ReflectionUtils;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -22,6 +24,7 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
@@ -119,7 +122,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             case MethodArgumentNotValidException invalid -> {
                 for (FieldError error : invalid.getBindingResult().getFieldErrors()) {
                     // Na falha de conversão a mensagem padrão expõe classes internas
-                    fields.putIfAbsent(error.getField(), error.isBindingFailure() ? "Valor inválido" : error.getDefaultMessage());
+                    fields.putIfAbsent(jsonName(invalid.getTarget(), error.getField()),
+                            error.isBindingFailure() ? "Valor inválido" : error.getDefaultMessage());
                 }
             }
             case HandlerMethodValidationException invalid -> invalid.getParameterValidationResults().forEach(result ->
@@ -133,6 +137,14 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         }
 
         return fields;
+    }
+
+    /** O nome do campo como o cliente o enviou, que pode diferir do nome em Java. */
+    private static String jsonName(Object target, String field) {
+        Field declared = ReflectionUtils.findField(target.getClass(), field);
+        JsonProperty json = declared == null ? null : declared.getAnnotation(JsonProperty.class);
+
+        return json == null ? field : json.value();
     }
 
     private ErrorResponse body(HttpStatus status, String message, Map<String, String> fields) {
