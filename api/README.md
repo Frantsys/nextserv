@@ -1,0 +1,74 @@
+# NextServ API
+
+Backend do NextServ: Java 21, Spring Boot 4.1, Spring Modulith, PostgreSQL 16 e Liquibase.
+
+## Rodar
+
+Requer Docker. Copie `.env.example` para `.env` e preencha `JWT_SECRET` e `POSTGRES_PASSWORD`.
+
+```bash
+docker compose up --build
+```
+
+Para rodar a aplicação fora do contêiner (requer Java 21), já com os estabelecimentos de exemplo:
+
+```bash
+docker compose up -d postgres
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+- Swagger: http://localhost:8080/swagger-ui.html
+- Healthcheck: http://localhost:8080/actuator/health
+
+## Testar
+
+Requer Docker ativo: os testes sobem um PostgreSQL 16 com Testcontainers.
+
+```bash
+./mvnw verify
+```
+
+## Variáveis
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `JWT_SECRET` | obrigatória | Assina os tokens; 32 bytes ou mais |
+| `JWT_EXPIRATION` | `24h` | Validade do token |
+| `POSTGRES_PASSWORD` | obrigatória | Senha do banco |
+| `POSTGRES_USER`, `POSTGRES_DB` | `nextserv` | Usuário e nome do banco |
+| `POSTGRES_PORT` | `5432` | Porta do banco na máquina local |
+| `API_PORT` | `8080` | Porta da API publicada pelo compose |
+| `APP_TIMEZONE` | `America/Fortaleza` | Fuso das datas e horas dos agendamentos |
+| `SPRING_PROFILES_ACTIVE` | vazio | `dev` carrega os estabelecimentos de exemplo (no `.env`, vale só para o compose) |
+
+Os contextos do Liquibase ficam em `spring.liquibase.contexts`. Nunca deixe essa propriedade vazia: sem contexto, o Liquibase roda todos os changesets, inclusive o seed.
+
+## Endpoints
+
+Contrato da versão 1; os módulos de negócio ainda estão em implementação. Prefixo `/v1/api`.
+
+| Rota | Acesso | Descrição |
+|---|---|---|
+| `POST /auth/register` | público | Cria a conta |
+| `POST /auth/login` | público | Devolve o token |
+| `GET /auth/me` | token | Conta logada |
+| `GET /establishments?query=&lat=&lng=&favorites=&page=&size=` | público (`favorites=true` exige token) | Busca paginada; total em `X-Total-Count` |
+| `GET /establishments/{id}` | público | Detalhes |
+| `GET /establishments/{id}/availability?serviceId=&day=` | público | Horários livres |
+| `GET /favorites` | token | Ids dos favoritos |
+| `PUT` e `DELETE /favorites/{establishmentId}` | token | Marca e desmarca |
+| `GET /schedules?from=&to=` | token | Agendamentos da conta |
+| `POST /schedules` | token | Agenda `{serviceId, day, start_time}` |
+| `DELETE /schedules/{id}` | token | Cancela |
+
+O token vai no header `Authorization: Bearer <token>`. Token inválido ou expirado recebe 401 também nas rotas públicas.
+
+Todo erro tem o mesmo formato:
+
+```json
+{"timestamp": "2030-01-10T09:00:00", "status": 400, "error": "Bad Request", "message": "Dados inválidos", "fields": {"email": "Informe um email válido."}}
+```
+
+## Módulos
+
+Pacotes em `com.unixforge.nextserv`: `auth`, `establishment`, `favorite`, `schedule` e `shared` (erros, segurança e configuração). Um módulo só usa outro pela interface pública dele, e `ModularityTests` verifica isso.
