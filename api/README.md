@@ -41,11 +41,11 @@ Requer Docker ativo: os testes sobem um PostgreSQL 16 com Testcontainers.
 | `APP_TIMEZONE` | `America/Fortaleza` | Fuso das datas e horas dos agendamentos |
 | `SPRING_PROFILES_ACTIVE` | vazio | `dev` carrega os estabelecimentos de exemplo (no `.env`, vale só para o compose) |
 
-Os contextos do Liquibase ficam em `spring.liquibase.contexts`. Nunca deixe essa propriedade vazia: sem contexto, o Liquibase roda todos os changesets, inclusive o seed.
+Os contextos do Liquibase ficam em `spring.liquibase.contexts`. O padrão é `main`. Nunca deixe essa propriedade vazia: sem contexto, o Liquibase roda todos os changesets, inclusive o seed.
 
 ## Endpoints
 
-Contrato da versão 1; os módulos de negócio ainda estão em implementação. Prefixo `/v1/api`.
+Prefixo `/v1/api`.
 
 | Rota | Acesso | Descrição |
 |---|---|---|
@@ -68,6 +68,14 @@ Todo erro tem o mesmo formato:
 ```json
 {"timestamp": "2030-01-10T09:00:00", "status": 400, "error": "Bad Request", "message": "Dados inválidos", "fields": {"email": "Informe um email válido."}}
 ```
+
+## Regras que o cliente precisa conhecer
+
+- **`proximity_meters`** é `null` quando a busca não traz `lat` e `lng`, e sempre em `GET /establishments/{id}`.
+- **Tags** comparam todo o resultado filtrado, não só a página, e só existem com 2 ou mais estabelecimentos: `closer` (menor distância, exige localização), `best_price` (serviço mais barato) e `best_rating` (maior nota). Cada uma vai para um único estabelecimento; no empate, o de menor id.
+- **Limite de tentativas**: login e cadastro somam 10 requisições por minuto por IP; depois disso, 429 com `Retry-After`. Vale o IP da conexão, pois `X-Forwarded-For` é ignorado: atrás de um proxy, ou do Docker Desktop, todos os clientes dividem o mesmo limite. A contagem fica na memória de cada instância.
+- **CORS** não está configurado: o app nativo funciona, mas a versão web em outra origem será bloqueada pelo navegador até que ele seja liberado aqui.
+- O corpo das requisições é limitado a 64 KB.
 
 ## Módulos
 
