@@ -1,5 +1,9 @@
 package com.unixforge.nextserv.shared;
 
+import io.swagger.v3.oas.annotations.OpenAPIDefinition;
+import io.swagger.v3.oas.annotations.enums.SecuritySchemeType;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
@@ -16,6 +20,9 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
+// Botão "Authorize" do Swagger
+@SecurityScheme(name = "token", type = SecuritySchemeType.HTTP, scheme = "bearer")
+@OpenAPIDefinition(security = @SecurityRequirement(name = "token"))
 @Configuration
 public class SecurityConfig {
 

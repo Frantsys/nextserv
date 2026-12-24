@@ -127,7 +127,10 @@ class WebErrorsAndSecurityTests extends IntegrationTest {
     void swaggerAndHealthArePublicAndHealthHidesDetails() throws Exception {
         mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isOk());
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk())
-                .andExpect(content().string(not(containsString("userId"))));
+                .andExpect(content().string(not(containsString("userId"))))
+                .andExpect(jsonPath("$.components.securitySchemes.token.scheme").value("bearer"))
+                .andExpect(jsonPath("$.security[0].token").exists())
+                .andExpect(jsonPath("$.paths['/error']").doesNotExist());
         mvc.perform(get("/actuator/health")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"))
                 .andExpect(jsonPath("$.components").doesNotExist());
