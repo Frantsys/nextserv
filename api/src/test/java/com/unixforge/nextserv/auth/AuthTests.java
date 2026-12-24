@@ -143,7 +143,7 @@ class AuthTests extends IntegrationTest {
 
         for (String email : new String[]{"ana@x.com", "ninguem@x.com"}) {
             login(email, "errada").andExpect(status().isUnauthorized())
-                    .andExpect(jsonPath("$.message").value("E-mail ou senha inválidos"))
+                    .andExpect(jsonPath("$.message").value("Email ou senha inválidos"))
                     .andExpect(jsonPath("$.fields", aMapWithSize(0)));
         }
     }

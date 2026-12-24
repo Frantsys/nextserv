@@ -61,7 +61,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<Object> handleBadCredentials(BadCredentialsException ex) {
-        return build(HttpStatus.UNAUTHORIZED, "E-mail ou senha inválidos", Map.of());
+        return build(HttpStatus.UNAUTHORIZED, "Email ou senha inválidos", Map.of());
     }
 
     @ExceptionHandler(AuthenticationException.class)
