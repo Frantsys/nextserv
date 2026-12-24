@@ -25,7 +25,7 @@ record RegisterRequest(
 ) {
 
     RegisterRequest {
-        username = username == null ? null : username.strip();
+        username = username == null ? null : Email.trim(username);
         email = Email.normalize(email);
     }
 

@@ -41,7 +41,7 @@ class AuthTests extends IntegrationTest {
 
     @Test
     void registerNormalizesAndNeverReturnsThePassword(CapturedOutput output) throws Exception {
-        register("  Ana Lima ", " Ana@X.com ", " segredo ").andExpect(status().isCreated())
+        register("  \u00a0Ana Lima\ufeff ", " Ana@X.com ", " segredo ").andExpect(status().isCreated())
                 .andExpect(jsonPath("$", aMapWithSize(3)))
                 .andExpect(jsonPath("$.id").isString())
                 .andExpect(jsonPath("$.username").value("Ana Lima"))

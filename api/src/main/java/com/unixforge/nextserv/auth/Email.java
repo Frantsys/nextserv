@@ -16,7 +16,25 @@ final class Email {
     }
 
     static String normalize(String email) {
-        return email == null ? null : email.strip().toLowerCase(Locale.ROOT);
+        return email == null ? null : trim(email).toLowerCase(Locale.ROOT);
+    }
+
+    /** O trim() do JavaScript, que o app usa: ao contrário do strip(), remove também U+00A0 e U+FEFF. */
+    static String trim(String text) {
+        int start = 0;
+        int end = text.length();
+        while (start < end && isBlank(text.charAt(start))) {
+            start++;
+        }
+        while (end > start && isBlank(text.charAt(end - 1))) {
+            end--;
+        }
+
+        return text.substring(start, end);
+    }
+
+    private static boolean isBlank(char c) {
+        return Character.isWhitespace(c) || Character.isSpaceChar(c) || c == '\uFEFF';
     }
 
 }
