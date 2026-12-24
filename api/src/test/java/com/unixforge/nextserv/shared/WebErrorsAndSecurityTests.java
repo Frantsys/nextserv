@@ -4,6 +4,7 @@ import com.unixforge.nextserv.IntegrationTest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import org.apache.tomcat.util.http.InvalidParameterException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -70,6 +71,12 @@ class WebErrorsAndSecurityTests extends IntegrationTest {
         @GetMapping("/probe/boom")
         void boom() {
             throw new IllegalStateException("detalhe-interno");
+        }
+
+        // O MockMvc não passa pelo Tomcat, que lança isto ao ler um parâmetro como ?query=%E9
+        @GetMapping("/probe/undecodable")
+        void undecodable() {
+            throw new InvalidParameterException("Character decoding failed");
         }
 
         @GetMapping("/probe/limited")
@@ -144,6 +151,11 @@ class WebErrorsAndSecurityTests extends IntegrationTest {
                 .andExpect(jsonPath("$.fields.day").value("Parâmetro obrigatório"));
         expectError(mvc.perform(authorized(get("/probe/" + user + "?day=2030-01-01&size=0"))), 400, "Requisição inválida")
                 .andExpect(jsonPath("$.fields.size").value("Mínimo 1"));
+    }
+
+    @Test
+    void undecodableParametersAnswer400() throws Exception {
+        expectError(mvc.perform(authorized(get("/probe/undecodable"))), 400, "Requisição inválida");
     }
 
     @Test
