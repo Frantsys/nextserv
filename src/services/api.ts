@@ -56,7 +56,15 @@ async function send({ method = "GET", body, query = {} }: Options, path: string)
             // um proxy no caminho pode responder HTML
         }
         const retryAfter = Number(response.headers.get("Retry-After")) || null;
-        throw new ApiError(response.status, error.message ?? "Algo deu errado. Tente de novo.", error.fields, retryAfter);
+        const failed = response.status >= 500;
+        // o 503 diz o que não está configurado no servidor: tentar de novo não resolveria
+        const message = failed && response.status !== 503 ? undefined : error.message;
+        throw new ApiError(
+            response.status,
+            message ?? (failed ? "Algo deu errado do nosso lado. Tente de novo em instantes." : "Algo deu errado. Tente de novo."),
+            error.fields,
+            retryAfter,
+        );
     } catch (error) {
         if (error instanceof ApiError) throw error;
         console.log("Erro ao chamar a API", method, path, error);

@@ -7,7 +7,7 @@ App mobile e web para encontrar estabelecimentos próximos e agendar serviços. 
 - [Expo SDK 57](https://docs.expo.dev/versions/v57.0.0/) com [Expo Router](https://docs.expo.dev/router/introduction/) (rotas por arquivos em `src/app`)
 - React Native 0.86, React 19, TypeScript
 - Mapa: [MapLibre](https://maplibre.org/) com os mapas do [OpenFreeMap](https://openfreemap.org/), sem chave nem cadastro
-- Ícones: `lucide-react-native` · Fontes: DM Sans e Manrope (`@expo-google-fonts`)
+- Ícones: `lucide-react-native`, um a um em `src/icons.ts` (importe de `@/icons`) · Fontes: DM Sans e Manrope (`@expo-google-fonts`)
 
 ## Telas
 
@@ -23,6 +23,7 @@ App mobile e web para encontrar estabelecimentos próximos e agendar serviços. 
 | `/schedule` | Agenda: calendário do mês e agendamentos do dia |
 | `/search` | Busca de serviços e locais |
 | `/establishment/[id]` | Detalhes do local; com `?service=`, abre o agendamento |
+| qualquer outra | Página não encontrada |
 
 `/home`, `/schedule` e `/search` ficam em `src/app/(tabs)`. A navegação é a `TabBar` no celular e o `AppHeader` a partir de 1024 px de largura.
 
@@ -42,7 +43,7 @@ src/
 │   ├── templates/       EntryLayout, MapLayout, PanelLayout, AgendaLayout
 │   └── pages/           HomePage, SearchPage, SchedulePage, PlacesPage, PlacePage...
 ├── services/            chamadas à API, sessão, login e os dados de cada assunto
-├── hooks/               useQuery, useSubmit, useLocation, useLeaveGuard, useDesktop
+├── hooks/               useQuery, useSubmit, useFocusLater, useLocation, useLeaveGuard, useDesktop
 ├── utils/               formatos, datas, validação, formulário de locais, movimento e avisos
 ├── theme.ts             cores, tipografia, sombras e assets
 └── types.ts             tipos (DTOs)

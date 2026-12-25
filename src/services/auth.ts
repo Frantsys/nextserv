@@ -121,7 +121,8 @@ export function useAuthFlow() {
         recoverPassword,
         signInWithGoogle,
         enter,
-        enterAsGuest: () => finish(null),
+        // conta e locais mandariam o visitante de volta ao login
+        enterAsGuest: () => finish(null, params.next === "account" || params.next === "places" ? {} : params),
         back: () => (router.canGoBack() ? router.back() : router.replace("/")),
         switchTo,
     };

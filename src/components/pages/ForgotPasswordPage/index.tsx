@@ -5,7 +5,7 @@ import { EntryLayout } from "@/components/templates/EntryLayout";
 export function ForgotPasswordPage() {
     const { back } = useAuthFlow();
     return (
-        <EntryLayout title="Criar nova senha" subtitle="Enviamos um código para o email da sua conta." onBack={back}>
+        <EntryLayout title="Criar nova senha" subtitle="Para confirmar que é você, usamos um código enviado por email." onBack={back}>
             <ForgotPasswordForm />
         </EntryLayout>
     );

@@ -3,8 +3,8 @@ import { IconTile } from "@/components/atoms/IconTile";
 import { Txt } from "@/components/atoms/Txt";
 import { colors, shadows } from "@/theme";
 import { Place } from "@/types";
+import { categoryIcon } from "@/utils/category";
 import { formatAddress } from "@/utils/format";
-import { Store } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 
 type PlaceItemProps = { place: Place; onOpen: () => void; onEdit: () => void };
@@ -16,7 +16,7 @@ export function PlaceItem({ place, onOpen, onEdit }: PlaceItemProps) {
     return (
         <View style={styles.card}>
             <View style={styles.row}>
-                <IconTile icon={Store} />
+                <IconTile icon={categoryIcon(category)} />
                 <View style={styles.main}>
                     <Txt variant="h3" level={2}>{displayName}</Txt>
                     <Txt variant="bodySm" color={subtle}>

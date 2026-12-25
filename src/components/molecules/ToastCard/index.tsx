@@ -4,7 +4,7 @@ import { Txt } from "@/components/atoms/Txt";
 import { colors, shadows } from "@/theme";
 import { ToastType } from "@/utils/toast";
 import { useDesktop } from "@/hooks/useDesktop";
-import { CircleAlert, CircleCheck, Info, LucideIcon, X } from "lucide-react-native";
+import { CircleAlert, CircleCheck, Info, LucideIcon, X } from "@/icons";
 import { StyleSheet, View } from "react-native";
 import Toast, { ToastConfigParams } from "react-native-toast-message";
 
@@ -19,12 +19,13 @@ function ToastCard({ type, text1, isVisible }: ToastConfigParams<unknown>) {
     const { icon: Icon, color } = ICONS[type as ToastType];
     return (
         <View style={[styles.wrapper, desktop && styles.desktop]}>
-            <View style={styles.card} accessibilityRole="alert" accessibilityLiveRegion="polite">
+            {/* o último aviso continua montado fora da tela depois de sair */}
+            <View style={styles.card} accessibilityRole="alert" accessibilityLiveRegion="polite" aria-hidden={!isVisible}>
                 <Appear from="pop" delay={120} play={isVisible}>
                     <Icon size={24} color={color} />
                 </Appear>
                 <Txt style={styles.text}>{text1}</Txt>
-                <IconButton variant="plain" icon={X} label="Fechar" onPress={() => Toast.hide()} />
+                <IconButton variant="plain" icon={X} label="Fechar" focusable={isVisible} onPress={() => Toast.hide()} />
             </View>
         </View>
     );

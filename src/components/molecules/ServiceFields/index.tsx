@@ -12,10 +12,12 @@ type ServiceFieldsProps = {
     onChange: (changes: Partial<ServiceForm>) => void
     /** Ausente quando é o único serviço. */
     onRemove?: () => void
+    /** Serviço recém-adicionado: o cursor já começa no nome. */
+    autoFocus?: boolean
     errors: { name?: string; price?: string; duration?: string }
 }
 
-export function ServiceFields({ number, value, onChange, onRemove, errors }: ServiceFieldsProps) {
+export function ServiceFields({ number, value, onChange, onRemove, autoFocus, errors }: ServiceFieldsProps) {
     return (
         <View style={styles.box} role="group" aria-label={`Serviço ${number}`}>
             <View style={styles.header}>
@@ -24,7 +26,7 @@ export function ServiceFields({ number, value, onChange, onRemove, errors }: Ser
                     <Button variant="destructiveText" label="Remover" accessibilityLabel={`Remover serviço ${number}`} onPress={onRemove} />
                 )}
             </View>
-            <InputGroup label="Nome do serviço" placeholder="Corte de cabelo" maxLength={120} value={value.name} onChangeText={(name) => onChange({ name })} error={errors.name} />
+            <InputGroup label="Nome do serviço" placeholder="Corte de cabelo" maxLength={120} value={value.name} onChangeText={(name) => onChange({ name })} error={errors.name} autoFocus={autoFocus} />
             <View style={styles.row}>
                 <View style={styles.fill}>
                     <InputGroup label="Preço (R$)" placeholder="40,00" keyboardType="decimal-pad" maxLength={14} value={value.price} onChangeText={(price) => onChange({ price })} error={errors.price} />

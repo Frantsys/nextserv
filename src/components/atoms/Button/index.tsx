@@ -1,19 +1,24 @@
 import { Touch } from "@/components/atoms/Touch";
 import { Txt } from "@/components/atoms/Txt";
 import { colors } from "@/theme";
-import { ReactNode } from "react";
-import { StyleProp, StyleSheet, ViewStyle } from "react-native";
+import { ReactNode, Ref } from "react";
+import { ActivityIndicator, Platform, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 
 export type ButtonVariant =
     | "primary" | "outline" | "text" | "destructive" | "destructiveText"
     | "onBlue" | "onBlueOutline" | "onBlueText"
 
 type ButtonProps = {
+    ref?: Ref<View>
     label: string
     variant?: ButtonVariant
     icon?: ReactNode
     onPress: () => void
     disabled?: boolean
+    /** Ação em andamento: mantém a cor, troca o ícone por um indicador e ignora o toque. */
+    loading?: boolean
+    /** Id da mensagem de erro do que este botão preenche. Marca o botão como inválido. */
+    errorId?: string
     style?: StyleProp<ViewStyle>
     accessibilityLabel?: string
 }
@@ -43,28 +48,37 @@ const LOOKS: Record<ButtonVariant, Look> = {
 const UNDERLINED_ON_HOVER: ButtonVariant[] = ["destructive", "destructiveText"];
 
 export function Button({
+    ref,
     label,
     variant = "primary",
     icon,
     onPress,
     disabled = false,
+    loading = false,
+    errorId,
     style,
     accessibilityLabel
 }: ButtonProps) {
     const look = LOOKS[variant];
+    // na web, um botão desabilitado perde o foco: ali o andamento só ignora o toque
+    const blocked = disabled || (loading && Platform.OS !== "web");
 
     return (
         <Touch
-            pressedScale={0.97}
-            onPress={onPress}
-            disabled={disabled}
+            ref={ref}
+            pressedScale={loading ? 1 : 0.97}
+            onPress={loading ? undefined : onPress}
+            disabled={blocked}
             accessibilityRole="button"
             accessibilityLabel={accessibilityLabel}
-            accessibilityState={{ disabled }}
+            accessibilityState={{ disabled: blocked }}
+            aria-busy={loading || undefined}
+            aria-invalid={errorId ? true : undefined}
+            aria-describedby={errorId}
             style={({ hovered, pressed }) => [
                 styles.button,
                 {
-                    backgroundColor: pressed ? look.pressed : hovered ? look.hover : look.background,
+                    backgroundColor: loading ? look.background : pressed ? look.pressed : hovered ? look.hover : look.background,
                     borderColor: look.border ?? none,
                 },
                 disabled && styles.disabled,
@@ -72,11 +86,11 @@ export function Button({
             ]}
         >
             {({ hovered, pressed }) => {
-                const active = hovered || pressed;
+                const active = !loading && (hovered || pressed);
                 const underline = variant === "onBlueText" || (active && UNDERLINED_ON_HOVER.includes(variant));
                 return (
                     <>
-                        {icon}
+                        {loading ? <ActivityIndicator size="small" color={look.text} /> : icon}
                         <Txt
                             variant="button"
                             numberOfLines={1}

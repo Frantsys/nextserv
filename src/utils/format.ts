@@ -1,9 +1,19 @@
-import { MONTHS, WEEK_FULL } from "@/utils/dates";
+import { MONTHS, WEEK_FULL, WEEK_SHORT } from "@/utils/dates";
 import { Address, Schedule } from "@/types";
 
 const METERS_PER_KM = 1000;
+const MINUTES_PER_HOUR = 60;
 
-export const formatPrice = (price: number) => `R$ ${price.toFixed(2).replace(".", ",")}`;
+/** O espaço depois de "R$" não quebra a linha. */
+export const formatPrice = (price: number) =>
+    `R$\u00A0${price.toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+,)/g, ".")}`;
+
+/** 90 vira "1 h 30 min". */
+export function formatDuration(minutes: number) {
+    const hours = Math.floor(minutes / MINUTES_PER_HOUR);
+    const rest = minutes % MINUTES_PER_HOUR;
+    return [hours > 0 && `${hours} h`, (rest > 0 || hours === 0) && `${rest} min`].filter(Boolean).join(" ");
+}
 
 export const formatRating = (rating: number) => rating.toFixed(1).replace(".", ",");
 
@@ -24,6 +34,15 @@ export function formatDay(day: string) {
     return `${WEEK_FULL[new Date(year, month - 1, date).getDay()]}, ${date} de ${MONTHS[month - 1].toLowerCase()}`;
 }
 
+/** "2026-12-17" vira "Qui, 17 de dez". */
+export function formatDayShort(day: string) {
+    const [year, month, date] = day.split("-").map(Number);
+    return `${WEEK_SHORT[new Date(year, month - 1, date).getDay()]}, ${date} de ${MONTHS[month - 1].slice(0, 3).toLowerCase()}`;
+}
+
+console.assert(formatPrice(40) === "R$\u00A040,00" && formatPrice(1234.5) === "R$\u00A01.234,50" && formatPrice(1234567) === "R$\u00A01.234.567,00", "formatPrice");
+console.assert([40, 60, 90].map(formatDuration).join() === "40 min,1 h,1 h 30 min", "formatDuration");
+console.assert(formatDayShort("2026-12-17") === "Qui, 17 de dez", "formatDayShort");
 console.assert(formatDay("2026-12-17") === "Quinta-feira, 17 de dezembro", "formatDay");
 console.assert(formatDistance(1200) === "1,2 km" && formatDistance(14) === "14 m", "formatDistance");
 console.assert(formatTimeRange({ start_time: "7:40", end_time: "8:40" }) === "07:40 às 08:40", "formatTimeRange");

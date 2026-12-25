@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { KeyRound, LockIcon, MailIcon } from "lucide-react-native";
+import { KeyRound, LockIcon, MailIcon } from "@/icons";
 import { request } from "@/services/api";
 import { getTypedEmail, useAuthFlow } from "@/services/auth";
 import { useSubmit } from "@/hooks/useSubmit";
@@ -18,7 +18,7 @@ export function ForgotPasswordForm() {
     const [sent, setSent] = useState(false);
     const [code, setCode] = useState("");
     const [password, setPassword] = useState("");
-    const { errors, notice, sending, submit } = useSubmit("Não foi possível continuar");
+    const { errors, notice, sending, submit, clearError } = useSubmit("Não foi possível continuar");
 
     // pela hora e não por contagem: o app fica parado enquanto a pessoa abre o email
     const [resendAt, setResendAt] = useState(0);
@@ -55,14 +55,14 @@ export function ForgotPasswordForm() {
                     icon={MailIcon}
                     placeholder="nome@exemplo.com"
                     value={email}
-                    onChangeText={setEmail}
+                    onChangeText={(text) => { setEmail(text); clearError("email"); }}
                     error={errors.email}
                     keyboardType="email-address"
                     autoCapitalize="none"
                     autoComplete="email"
                     onSubmitEditing={sendCode}
                 />
-                <Button label={sending ? "Enviando..." : "Enviar código"} onPress={sendCode} disabled={sending} />
+                <Button label={sending ? "Enviando..." : "Enviar código"} onPress={sendCode} loading={sending} />
             </>
         );
     }
@@ -77,7 +77,7 @@ export function ForgotPasswordForm() {
                 placeholder={`${CODE_LENGTH} números`}
                 value={code}
                 // sem maxLength, que cortaria um código colado com espaços
-                onChangeText={(text) => setCode(text.replace(/\D/g, "").slice(0, CODE_LENGTH))}
+                onChangeText={(text) => { setCode(text.replace(/\D/g, "").slice(0, CODE_LENGTH)); clearError("code"); }}
                 error={errors.code}
                 keyboardType="number-pad"
                 autoComplete="one-time-code"
@@ -88,14 +88,14 @@ export function ForgotPasswordForm() {
                 icon={LockIcon}
                 placeholder="Sua nova senha"
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={(text) => { setPassword(text); clearError("password"); }}
                 error={errors.password}
                 help={`Pelo menos ${MIN_PASSWORD} caracteres`}
                 secureTextEntry
                 autoComplete="new-password"
                 onSubmitEditing={save}
             />
-            <Button label={sending ? "Aguarde..." : "Salvar e entrar"} onPress={save} disabled={sending} />
+            <Button label={sending ? "Aguarde..." : "Salvar e entrar"} onPress={save} loading={sending} />
             <View style={styles.links}>
                 <Button
                     variant="text"

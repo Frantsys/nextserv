@@ -2,7 +2,7 @@ import { Appear } from "@/components/atoms/Appear";
 import { Button } from "@/components/atoms/Button";
 import { Txt } from "@/components/atoms/Txt";
 import { colors } from "@/theme";
-import { CircleAlert, Info } from "lucide-react-native";
+import { CircleAlert, Info } from "@/icons";
 import { StyleSheet, View } from "react-native";
 
 type NoticeProps = {

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useRouter } from "expo-router";
-import { CalendarX } from "lucide-react-native";
+import { CalendarX } from "@/icons";
 import { Appear } from "@/components/atoms/Appear";
 import { Txt } from "@/components/atoms/Txt";
 import { Dialog } from "@/components/molecules/Dialog";
@@ -14,6 +14,7 @@ import { ApiError } from "@/services/api";
 import { cancelSchedule, rateSchedule, useSchedules } from "@/services/schedules";
 import { colors } from "@/theme";
 import { Schedule } from "@/types";
+import { toDay } from "@/utils/dates";
 import { formatDay, formatTime, formatTimeRange } from "@/utils/format";
 import { duration, stagger } from "@/utils/motion";
 import { showToast } from "@/utils/toast";
@@ -21,16 +22,25 @@ import { showToast } from "@/utils/toast";
 const describe = (schedule: Schedule) =>
     `${schedule.service.name}, ${schedule.establishment.displayName}. ${formatDay(schedule.day)}, ${formatTimeRange(schedule)}.`;
 
+const byStart = (a: Schedule, b: Schedule) =>
+    a.day.localeCompare(b.day) || formatTime(a.start_time).localeCompare(formatTime(b.start_time));
+
+const NO_ANSWER = "Sem resposta. Tente de novo em instantes.";
+// o diálogo some em 250 ms na web e, até lá, puxa o foco de volta
+const DIALOG_EXIT = 300;
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 const fadeOut = { transitionProperty: "opacity", transitionDuration: duration.exit } as const;
 
 type DayScheduleProps = {
     day: string
     /** A agenda inteira: a página também a usa para marcar os dias no calendário. */
     agenda: ReturnType<typeof useSchedules>
+    onSelectDay: (day: string) => void
 }
 
 /** Os agendamentos do dia, com cancelar e avaliar. */
-export function DaySchedule({ day, agenda: { data, error, refreshing, retry, change } }: DayScheduleProps) {
+export function DaySchedule({ day, agenda: { data, error, refreshing, retry, change }, onSelectDay }: DayScheduleProps) {
     const router = useRouter();
     const [toCancel, setToCancel] = useState<Schedule | null>(null);
     // o item cancelado some antes de sair da lista
@@ -38,17 +48,40 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
     // 0 enquanto nenhuma estrela foi escolhida
     const [toRate, setToRate] = useState<{ schedule: Schedule; stars: number } | null>(null);
 
-    const items = (data ?? []).filter((schedule) => schedule.day === day)
-        .sort((a, b) => formatTime(a.start_time).localeCompare(formatTime(b.start_time)));
+    // o diálogo fica aberto até a resposta
+    const [sending, setSending] = useState(false);
+    // muda quando o botão com o foco some da tela: o título do dia o recebe
+    const [titleFocus, setTitleFocus] = useState(0);
+
+    const items = (data ?? []).filter((schedule) => schedule.day === day).sort(byStart);
+    const next = (data ?? []).filter((schedule) => schedule.cancelable).sort(byStart)[0];
+
+    /** Fecha o diálogo ao terminar, antes de qualquer aviso, que ficaria atrás dele. Devolve o erro, se houver. */
+    async function send(action: () => Promise<void>) {
+        setSending(true);
+        let failure: ApiError | null = null;
+        try {
+            await action();
+        } catch (error) {
+            failure = error as ApiError;
+        }
+        setSending(false);
+        setToCancel(null);
+        setToRate(null);
+        return failure;
+    }
 
     async function cancel(id: string) {
-        setToCancel(null);
-        try {
-            await cancelSchedule(id);
-        } catch (failure) {
-            const { status, message } = failure as ApiError;
+        const failure = await send(() => cancelSchedule(id));
+        if (failure) {
+            const { status, message } = failure;
             // no 401 a sessão já avisou que terminou
             if (status === 401) return;
+            // pode ter sido cancelado: a nova busca mostra
+            if (status === 0) {
+                showToast("error", NO_ANSWER);
+                return change((current) => current);
+            }
             // já começou: a nova busca tira o botão
             if (status === 409) {
                 showToast("error", message);
@@ -57,22 +90,22 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
             // 404: já foi cancelado, talvez em outro aparelho
             if (status !== 404) return showToast("error", "Não foi possível cancelar");
         }
-        setLeaving(id);
-        await new Promise((resolve) => setTimeout(resolve, duration.exit));
-        change((current) => current.filter((schedule) => schedule.id !== id));
         showToast("success", "Agendamento cancelado");
+        await wait(DIALOG_EXIT);
+        setLeaving(id);
+        await wait(duration.exit);
+        change((current) => current.filter((schedule) => schedule.id !== id));
+        setTitleFocus((count) => count + 1);
     }
 
     async function rate(id: string, stars: number) {
-        setToRate(null);
-        try {
-            await rateSchedule(id, stars);
-        } catch (failure) {
-            const { status, message } = failure as ApiError;
+        const failure = await send(() => rateSchedule(id, stars));
+        if (failure) {
+            const { status, message } = failure;
             if (status === 401) return;
-            if (status !== 404 && status !== 409) return showToast("error", "Não foi possível avaliar");
-            // a agenda mudou em outro aparelho
-            showToast("error", message);
+            if (status !== 0 && status !== 404 && status !== 409) return showToast("error", "Não foi possível avaliar");
+            // sem resposta, a nota pode ter sido salva; nos outros, a agenda mudou em outro aparelho
+            showToast("error", status === 0 ? NO_ANSWER : message);
             return change((current) => current);
         }
         change((current) => current.map((schedule) => (schedule.id === id ? { ...schedule, stars } : schedule)));
@@ -82,7 +115,7 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
     return (
         <>
             <View accessibilityLiveRegion="polite">
-                <Txt variant="h2" level={2}>{formatDay(day)}</Txt>
+                <Txt key={titleFocus} variant="h2" level={2} focusOnMount={titleFocus > 0}>{formatDay(day)}</Txt>
                 {items.length > 0 && (
                     <Txt variant="bodySm" color={colors.subtle_foreground["DEFAULT"]}>
                         {items.length} {items.length === 1 ? "agendamento" : "agendamentos"}
@@ -101,8 +134,19 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
                 <EmptyState
                     icon={CalendarX}
                     title="Nenhum agendamento neste dia"
-                    text="Que tal marcar um horário?"
-                    action={{ label: "Buscar serviços", onPress: () => router.navigate("/(tabs)/search") }}
+                    {...(next ? {
+                        text: `Próximo agendamento: ${formatDay(next.day).toLowerCase()}, às ${formatTime(next.start_time)}.`,
+                        action: {
+                            label: "Ver próximo agendamento",
+                            onPress: () => {
+                                onSelectDay(next.day);
+                                setTitleFocus((count) => count + 1);
+                            },
+                        },
+                    } : day >= toDay(new Date()) && {
+                        text: "Que tal marcar um horário?",
+                        action: { label: "Buscar serviços", onPress: () => router.navigate("/(tabs)/search") },
+                    })}
                 />
             )}
             {items.map((schedule, index) => (
@@ -124,7 +168,7 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
                 detail="O horário ficará livre para outras pessoas."
                 onClose={() => setToCancel(null)}
                 actions={[
-                    { label: "Cancelar agendamento", variant: "destructive", onPress: () => toCancel && cancel(toCancel.id) },
+                    { label: "Cancelar agendamento", variant: "destructive", loading: sending, onPress: () => toCancel && cancel(toCancel.id) },
                     { label: "Manter", variant: "outline", onPress: () => setToCancel(null) },
                 ]}
             />
@@ -134,11 +178,11 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
                 text={toRate ? describe(toRate.schedule) : ""}
                 onClose={() => setToRate(null)}
                 actions={[
-                    { label: "Enviar avaliação", disabled: !toRate?.stars, onPress: () => toRate && rate(toRate.schedule.id, toRate.stars) },
+                    { label: "Enviar avaliação", disabled: !toRate?.stars, loading: sending, onPress: () => toRate && rate(toRate.schedule.id, toRate.stars) },
                     { label: "Agora não", variant: "text", onPress: () => setToRate(null) },
                 ]}
             >
-                <StarRating value={toRate?.stars ?? 0} onChange={(stars) => toRate && setToRate({ ...toRate, stars })} />
+                <StarRating value={toRate?.stars ?? 0} onChange={(stars) => toRate && !sending && setToRate({ ...toRate, stars })} />
             </Dialog>
         </>
     );

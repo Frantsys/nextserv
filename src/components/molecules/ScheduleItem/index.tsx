@@ -5,7 +5,7 @@ import { Txt } from "@/components/atoms/Txt";
 import { formatTimeRange } from "@/utils/format";
 import { colors } from "@/theme";
 import { Schedule } from "@/types";
-import { CircleCheck, Clock, MapPin, Star } from "lucide-react-native";
+import { CircleCheck, Clock, MapPin, Star } from "@/icons";
 import { StyleSheet, View } from "react-native";
 
 type ScheduleItemProps = {
@@ -16,26 +16,26 @@ type ScheduleItemProps = {
 }
 
 export function ScheduleItem({ schedule, onOpen, onCancel, onRate }: ScheduleItemProps) {
+    const { service, establishment, cancelable, stars } = schedule;
     const done = schedule.state === "done";
     const status = done
         ? { label: "Concluído", icon: CircleCheck, bar: colors.secondary["DEFAULT"], text: colors.secondary_text["DEFAULT"] }
-        : { label: "Agendado", icon: Clock, bar: colors.primary["DEFAULT"], text: colors.primary["DEFAULT"] };
+        : { label: cancelable ? "Agendado" : "Em andamento", icon: Clock, bar: colors.primary["DEFAULT"], text: colors.primary["DEFAULT"] };
     const StatusIcon = status.icon;
-    const { service, establishment, cancelable, stars } = schedule;
     // em andamento não dá para cancelar nem avaliar
     const hasAction = cancelable || done;
 
     return (
         <View style={styles.card}>
-            <View style={[styles.bar, { backgroundColor: status.bar }]} />
+            <Bar color={status.bar} />
             <Touch
                 onPress={onOpen}
                 accessibilityRole="button"
                 accessibilityLabel={`${service.name} em ${establishment.displayName}, ${formatTimeRange(schedule)}, ${status.label}`}
-                style={({ pressed }) => [styles.main, !hasAction && styles.mainPlain, pressed && styles.pressed]}
+                style={({ hovered, pressed }) => [styles.main, !hasAction && styles.mainPlain, hovered && styles.hovered, pressed && styles.pressed]}
             >
                 <View style={styles.row}>
-                    <Txt variant="bodySm">{formatTimeRange(schedule)}</Txt>
+                    <Txt variant="label">{formatTimeRange(schedule)}</Txt>
                     <View style={styles.inline}>
                         <StatusIcon size={16} color={status.text} />
                         <Txt variant="label" color={status.text}>{status.label}</Txt>
@@ -72,10 +72,19 @@ export function ScheduleItem({ schedule, onOpen, onCancel, onRate }: ScheduleIte
     );
 }
 
+/** O corte do canto fica só aqui: no card inteiro, ele esconderia o anel de foco. */
+function Bar({ color }: { color: string }) {
+    return (
+        <View style={[StyleSheet.absoluteFill, styles.clip]}>
+            <View style={[styles.bar, { backgroundColor: color }]} />
+        </View>
+    );
+}
+
 export function ScheduleItemSkeleton() {
     return (
         <View style={[styles.card, styles.skeleton]}>
-            <View style={[styles.bar, styles.block]} />
+            <Bar color={colors.selected["DEFAULT"]} />
             <Skeleton width={96} height={12} />
             <Skeleton width="60%" height={16} />
             <Skeleton width="45%" height={12} />
@@ -89,28 +98,32 @@ const styles = StyleSheet.create({
         borderWidth: 1,
         borderColor: colors.border["80"],
         backgroundColor: colors.white["DEFAULT"],
+    },
+    clip: {
+        pointerEvents: "none",
+        zIndex: 1,
+        borderRadius: 15,
         overflow: "hidden",
     },
     bar: {
-        position: "absolute",
-        left: 0,
-        top: 0,
-        bottom: 0,
         width: 4,
-        zIndex: 1,
+        height: "100%",
     },
     main: {
         gap: 4,
         paddingTop: 11,
         paddingBottom: 3,
-        paddingLeft: 19,
-        paddingRight: 27,
+        paddingHorizontal: 19,
+        borderRadius: 15,
     },
     mainPlain: {
         paddingVertical: 15,
     },
-    pressed: {
+    hovered: {
         backgroundColor: colors.page["DEFAULT"],
+    },
+    pressed: {
+        backgroundColor: colors.selected["DEFAULT"],
     },
     row: {
         flexDirection: "row",
@@ -135,6 +148,8 @@ const styles = StyleSheet.create({
         right: 3,
         bottom: 3,
         height: 44,
+        // o texto termina na margem do card
+        paddingHorizontal: 15,
     },
     // a altura do item agendado
     skeleton: {
@@ -142,8 +157,5 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         gap: 12,
         paddingLeft: 19,
-    },
-    block: {
-        backgroundColor: colors.selected["DEFAULT"],
     },
 });

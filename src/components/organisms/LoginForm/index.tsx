@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { LockIcon, MailIcon } from "lucide-react-native";
+import { LockIcon, MailIcon } from "@/icons";
 import { useAuthFlow, useAuthOptions } from "@/services/auth";
 import { useSubmit } from "@/hooks/useSubmit";
 import { Button } from "@/components/atoms/Button";
@@ -14,7 +14,7 @@ export function LoginForm() {
     const options = useAuthOptions();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
-    const { errors, notice, sending, submit } = useSubmit("Não foi possível entrar");
+    const { errors, notice, sending, submit, clearError } = useSubmit("Não foi possível entrar");
 
     const signIn = () => submit(validateLogin(email, password), () => auth.signIn(email.trim(), password));
 
@@ -26,7 +26,7 @@ export function LoginForm() {
                 icon={MailIcon}
                 placeholder="nome@exemplo.com"
                 value={email}
-                onChangeText={setEmail}
+                onChangeText={(text) => { setEmail(text); clearError("email"); }}
                 error={errors.email}
                 keyboardType="email-address"
                 autoCapitalize="none"
@@ -37,7 +37,7 @@ export function LoginForm() {
                 icon={LockIcon}
                 placeholder="Sua senha"
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={(text) => { setPassword(text); clearError("password"); }}
                 error={errors.password}
                 secureTextEntry
                 autoComplete="password"
@@ -48,7 +48,7 @@ export function LoginForm() {
             {options?.password_recovery && (
                 <Button variant="text" label="Esqueceu a senha?" onPress={() => auth.recoverPassword(email)} style={styles.forgot} />
             )}
-            <Button label={sending ? "Entrando..." : "Entrar"} onPress={signIn} disabled={sending} />
+            <Button label={sending ? "Entrando..." : "Entrar"} onPress={signIn} loading={sending} />
             <AuthAlternatives question="Ainda não tem conta?" linkLabel="Cadastrar" onLink={() => auth.switchTo("/signup")} />
             <Button variant="text" label="Entrar como visitante" onPress={auth.enterAsGuest} style={styles.guest} />
         </>

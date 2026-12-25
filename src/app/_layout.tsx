@@ -1,8 +1,9 @@
 import { useEffect } from "react";
-import { Stack } from "expo-router";
+import { Stack, usePathname } from "expo-router";
+import Head from "expo-router/head";
 import * as SplashScreen from 'expo-splash-screen';
 import Toast from 'react-native-toast-message';
-import { View, ActivityIndicator, Easing, Text, StyleSheet } from "react-native";
+import { View, ActivityIndicator, Easing, Platform, Text, StyleSheet } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 // cedo, para a trava de saída ouvir o navegador antes do Expo Router
 import "@/hooks/useLeaveGuard";
@@ -19,13 +20,32 @@ import {
   DMSans_700Bold,
 } from '@expo-google-fonts/dm-sans';
 import {
-  Manrope_400Regular,
   Manrope_600SemiBold,
   Manrope_700Bold,
-  Manrope_800ExtraBold,
 } from '@expo-google-fonts/manrope';
 
 SplashScreen.preventAutoHideAsync();
+
+// o título da aba do navegador: o "title" das telas não chega até ela
+const TITLES: Record<string, string> = {
+  "/home": "Início",
+  "/schedule": "Agenda",
+  "/search": "Busca",
+  "/login": "Entrar",
+  "/signup": "Criar conta",
+  "/forgot-password": "Criar nova senha",
+  "/google": "Entrar com o Google",
+  "/account": "Conta",
+  "/places": "Meus locais",
+  "/places/new": "Cadastrar local",
+};
+
+function titleOf(path: string) {
+  if (path === "/") return "NextServ";
+  const screen = TITLES[path]
+    ?? (path.startsWith("/places/") ? "Editar local" : path.startsWith("/establishment/") ? "Local" : "Página não encontrada");
+  return `${screen} · NextServ`;
+}
 
 const easing = Easing.bezier(...EASE_OUT);
 
@@ -33,15 +53,16 @@ export default function RootLayout() {
   const desktop = useDesktop();
   const reduced = useReducedMotion();
   const sessionLoaded = useSessionLoaded();
+  const path = usePathname();
+  // só na web: no iOS, o Head exige uma origem configurada
+  const title = Platform.OS === "web" && <Head><title>{titleOf(path)}</title></Head>;
 
   const [fontsLoaded, error] = useFonts({
     DMSans_400Regular,
     DMSans_500Medium,
     DMSans_700Bold,
-    Manrope_400Regular,
     Manrope_600SemiBold,
     Manrope_700Bold,
-    Manrope_800ExtraBold,
   });
 
   useEffect(() => {
@@ -55,6 +76,7 @@ export default function RootLayout() {
   if (!fontsLoaded && !error) {
     return (
       <View style={styles.loading}>
+        {title}
         <ActivityIndicator size="large" color={colors.primary["DEFAULT"]} />
         <Text style={styles.loadingText}>Carregando aplicativo...</Text>
       </View>
@@ -63,6 +85,7 @@ export default function RootLayout() {
 
   return (
     <>
+    {title}
     <Stack screenOptions={{ animation: "slide_from_right" }}>
       <Stack.Screen 
         name="index" 
@@ -137,6 +160,11 @@ export default function RootLayout() {
       <Stack.Screen
         name="establishment/[id]"
         options={{ title: "Detalhes", headerShown: false }}
+      />
+
+      <Stack.Screen
+        name="+not-found"
+        options={{ title: "Página não encontrada", headerShown: false }}
       />
     </Stack>
     {/* desktop: sob o cabeçalho; mobile: acima da navegação inferior */}

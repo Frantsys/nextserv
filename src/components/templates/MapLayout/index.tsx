@@ -5,19 +5,20 @@ import { CREDITS_HEIGHT, MapProps } from "@/components/organisms/Map/shared";
 import { colors, shadows } from "@/theme";
 import { pageEnter } from "@/utils/motion";
 import { useDesktop } from "@/hooks/useDesktop";
-import { Maximize2, Minimize2 } from "lucide-react-native";
+import { Maximize2, Minimize2 } from "@/icons";
 import { ReactNode, useState } from "react";
-import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Platform, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const MARGIN = 72;
 const GAP = 24;
 const PANEL = 526;
 const CONTROLS_HEIGHT = 48;
+const MAX_MAP_SHARE = 0.4; // parte da altura da tela
 const SHEET_OVERLAP = 24; // a folha cobre o mapa até onde vai a curva do canto
 
 type MapLayoutProps = Omit<MapProps, "cover"> & {
-    /** Altura do mapa acima da folha, no mobile. */
+    /** Altura do mapa acima da folha, no mobile. Em tela baixa, encolhe. */
     mapHeight: number
     /** Controles sobre o mapa no mobile; no desktop ficam no topo do painel. */
     controls?: ReactNode
@@ -33,7 +34,7 @@ type MapLayoutProps = Omit<MapProps, "cover"> & {
 export function MapLayout({ mapHeight, controls, mapAction, children, aside, hasTabBar = false, ...map }: MapLayoutProps) {
     const desktop = useDesktop();
     const insets = useSafeAreaInsets();
-    const { width } = useWindowDimensions();
+    const { width, height } = useWindowDimensions();
     const [expanded, setExpanded] = useState(false);
 
     if (desktop) {
@@ -41,7 +42,7 @@ export function MapLayout({ mapHeight, controls, mapAction, children, aside, has
         const panel = Math.min(PANEL, (width - 2 * MARGIN - (panels - 1) * GAP) / panels);
         const left = MARGIN + panels * panel + (panels - 1) * GAP;
         return (
-            <View style={styles.screen}>
+            <View style={styles.screen} role="main">
                 <Map {...map} cover={{ top: 0, right: 0, bottom: 0, left }} />
                 {mapAction && <Appear style={[styles.mapAction, { top: GAP, left }]}>{mapAction}</Appear>}
                 <View style={styles.panels}>
@@ -58,15 +59,16 @@ export function MapLayout({ mapHeight, controls, mapAction, children, aside, has
         );
     }
 
-    if (aside) return <View style={styles.fill} {...pageEnter("rise")}>{aside}</View>;
+    if (aside) return <View style={styles.fill} role="main" {...pageEnter("rise")}>{aside}</View>;
 
-    const controlsTop = Math.max(insets.top, 47) + 12;
+    // a folga mínima é da barra de status, que a web não tem
+    const controlsTop = (Platform.OS === "web" ? insets.top : Math.max(insets.top, 47)) + 12;
     const mapTop = controls ? controlsTop + CONTROLS_HEIGHT : insets.top;
     const mapBottom = !expanded ? SHEET_OVERLAP : hasTabBar ? insets.bottom + 112 : insets.bottom;
 
     return (
-        <View style={styles.screen}>
-            <View style={expanded ? styles.fill : { height: mapHeight + SHEET_OVERLAP }}>
+        <View style={styles.screen} role="main">
+            <View style={expanded ? styles.fill : { height: Math.min(mapHeight, height * MAX_MAP_SHARE) + SHEET_OVERLAP }}>
                 <Map {...map} cover={{ top: mapTop, right: 0, bottom: mapBottom, left: 0 }} />
                 <View style={[styles.expand, { bottom: mapBottom + CREDITS_HEIGHT }]}>
                     <IconButton

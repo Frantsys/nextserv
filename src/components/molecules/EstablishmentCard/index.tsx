@@ -1,10 +1,11 @@
 import { StyleSheet, View } from "react-native";
-import { Heart, MapPin, Star, Store } from "lucide-react-native";
+import { Heart, MapPin, Star } from "@/icons";
 import { Badge } from "@/components/atoms/Badge";
 import { IconTile } from "@/components/atoms/IconTile";
 import { Skeleton } from "@/components/atoms/Skeleton";
 import { Touch } from "@/components/atoms/Touch";
 import { Txt } from "@/components/atoms/Txt";
+import { categoryIcon } from "@/utils/category";
 import { formatAddress, formatDistance, formatPrice, formatRating } from "@/utils/format";
 import { colors, shadows } from "@/theme";
 import { EstablishmentSearchResultDto } from "@/types";
@@ -42,15 +43,15 @@ export function EstablishmentCard({ item, favorite, onOpen, onHoverChange }: Est
             style={({ hovered, pressed }) => [styles.card, hovered && styles.hovered, pressed && styles.pressed]}
         >
             <View style={styles.row}>
-                <IconTile icon={Store} />
+                <IconTile icon={categoryIcon(item.category)} />
                 <View style={styles.main}>
                     <View style={styles.name}>
-                        <Txt variant="h3" numberOfLines={1} style={styles.shrink}>{item.displayName}</Txt>
+                        <Txt variant="h3" numberOfLines={2} style={styles.shrink}>{item.displayName}</Txt>
                         {favorite && <Heart size={20} color={colors.primary["DEFAULT"]} fill={colors.primary["DEFAULT"]} />}
                     </View>
                     <View style={styles.inline}>
-                        <Star size={14} color={colors.rating["DEFAULT"]} fill={colors.rating["DEFAULT"]} />
-                        <Txt variant="bodySm" color={subtle}>{item.rating === null ? "Novo" : formatRating(item.rating)} · {item.category}</Txt>
+                        {item.rating !== null && <Star size={14} color={colors.rating["DEFAULT"]} fill={colors.rating["DEFAULT"]} />}
+                        <Txt variant="bodySm" color={subtle} style={styles.shrink}>{item.rating === null ? "Novo" : formatRating(item.rating)} · {item.category}</Txt>
                     </View>
                 </View>
                 {price && (

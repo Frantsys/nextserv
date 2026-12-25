@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Store } from "lucide-react-native";
+import { Store } from "@/icons";
 import { Txt } from "@/components/atoms/Txt";
 import { AccountButton } from "@/components/organisms/AccountButton";
 import { EmptyState } from "@/components/molecules/EmptyState";
@@ -35,7 +35,7 @@ export function HomePage() {
                     <Txt variant="h1" level={1}>{coords || locating ? "Locais próximos" : "Locais"}</Txt>
                     {coords && total > 0 && (
                         <Txt variant="bodySm" color={colors.subtle_foreground["DEFAULT"]}>
-                            {total} {total === 1 ? "local" : "locais"} perto de você
+                            {total === 1 ? "1 local perto de você" : `${total} locais, do mais perto ao mais distante`}
                         </Txt>
                     )}
                 </View>

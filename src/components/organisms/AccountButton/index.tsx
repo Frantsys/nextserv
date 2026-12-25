@@ -1,7 +1,7 @@
 import { IconButton } from "@/components/atoms/IconButton";
 import { useSignedIn } from "@/services/session";
 import { useRouter } from "expo-router";
-import { UserRound } from "lucide-react-native";
+import { UserRound } from "@/icons";
 
 /** No mobile, faz o papel do botão "Conta" ou "Entrar" do AppHeader. */
 export function AccountButton() {

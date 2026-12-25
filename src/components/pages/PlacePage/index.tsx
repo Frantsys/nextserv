@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Redirect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
-import { SearchX } from "lucide-react-native";
+import { StyleSheet, View } from "react-native";
+import { SearchX } from "@/icons";
+import { Divider } from "@/components/atoms/Divider";
+import { Skeleton } from "@/components/atoms/Skeleton";
 import { Dialog } from "@/components/molecules/Dialog";
 import { EmptyState } from "@/components/molecules/EmptyState";
-import { EstablishmentCardSkeletons } from "@/components/molecules/EstablishmentCard";
 import { LoadError } from "@/components/molecules/LoadError";
 import { GuestDialog } from "@/components/organisms/GuestDialog";
 import { PlaceForm } from "@/components/organisms/PlaceForm";
@@ -116,6 +118,55 @@ function EditForm({ id, onLeave, ...props }: FormProps & { id: string; onLeave: 
             />
         );
     }
-    if (!data) return error ? <LoadError error={error} onRetry={retry} /> : <EstablishmentCardSkeletons count={3} label="Carregando local" />;
+    if (!data) return error ? <LoadError error={error} onRetry={retry} /> : <FormSkeleton />;
     return <PlaceForm key={id} initial={toPlaceForm(data)} submitLabel="Salvar alterações" offlineMessage="Não foi possível salvar" {...props} />;
 }
+
+const FieldSkeleton = () => (
+    <View style={styles.field}>
+        <Skeleton width={96} height={20} />
+        <Skeleton width="100%" height={48} radius={32} />
+    </View>
+);
+
+/** O começo do formulário: "Sobre o local" e "Endereço". */
+const FormSkeleton = () => (
+    <View style={styles.sections} accessible accessibilityLabel="Carregando local" role="status">
+        <View style={styles.section}>
+            <Skeleton width={144} height={28} />
+            <FieldSkeleton />
+            <FieldSkeleton />
+        </View>
+        <Divider />
+        <View style={styles.section}>
+            <Skeleton width={112} height={28} />
+            <View style={styles.row}>
+                <View style={styles.fill}><FieldSkeleton /></View>
+                <View style={styles.fill}><FieldSkeleton /></View>
+            </View>
+            <FieldSkeleton />
+            <FieldSkeleton />
+            <FieldSkeleton />
+        </View>
+    </View>
+);
+
+const styles = StyleSheet.create({
+    sections: {
+        gap: 24,
+    },
+    section: {
+        gap: 16,
+    },
+    field: {
+        gap: 6,
+    },
+    row: {
+        flexDirection: "row",
+        gap: 12,
+    },
+    fill: {
+        flex: 1,
+        minWidth: 0,
+    },
+});

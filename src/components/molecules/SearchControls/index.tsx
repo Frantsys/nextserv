@@ -2,7 +2,7 @@ import { IconButton } from "@/components/atoms/IconButton";
 import { InputGroup } from "@/components/molecules/InputGroup";
 import { useDesktop } from "@/hooks/useDesktop";
 import { colors } from "@/theme";
-import { LocateFixed, Search } from "lucide-react-native";
+import { LocateFixed, Search } from "@/icons";
 import { StyleSheet, View } from "react-native";
 
 type SearchControlsProps = { value: string; onChange: (value: string) => void; onLocate: () => void };

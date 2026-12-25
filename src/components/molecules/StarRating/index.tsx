@@ -1,6 +1,6 @@
 import { colors } from "@/theme";
 import { smooth } from "@/utils/motion";
-import { Star } from "lucide-react-native";
+import { Star } from "@/icons";
 import { useRef } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 import Animated, { useReducedMotion } from "react-native-reanimated";

@@ -1,5 +1,5 @@
 import { colors } from "@/theme";
-import { LucideIcon } from "lucide-react-native";
+import { LucideIcon } from "@/icons";
 import { StyleSheet, View } from "react-native";
 
 const SIZES = {

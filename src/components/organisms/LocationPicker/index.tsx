@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Modal, StyleSheet, View } from "react-native";
-import { ChevronLeft, LocateFixed } from "lucide-react-native";
+import { ChevronLeft, LocateFixed } from "@/icons";
+import { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/atoms/Button";
 import { IconButton } from "@/components/atoms/IconButton";
@@ -26,6 +27,7 @@ type LocationPickerProps = {
 /** Mapa em tela cheia com um pino fixo no meio: a pessoa move o mapa até o pino ficar sobre o local. */
 export function LocationPicker({ initial, onPick, onClose }: LocationPickerProps) {
     const insets = useSafeAreaInsets();
+    const reduced = useReducedMotion();
     const { coords, request } = useLocation();
     const [start, setStart] = useState(initial);
     const [frames, setFrames] = useState(0);
@@ -49,7 +51,7 @@ export function LocationPicker({ initial, onPick, onClose }: LocationPickerProps
     }
 
     return (
-        <Modal visible animationType="slide" onRequestClose={onClose}>
+        <Modal visible animationType={reduced ? "fade" : "slide"} onRequestClose={onClose}>
             <View style={styles.screen}>
                 <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
                     <IconButton icon={ChevronLeft} label="Voltar ao cadastro" onPress={onClose} />

@@ -1,7 +1,7 @@
 import { Appear } from "@/components/atoms/Appear";
 import { Touch } from "@/components/atoms/Touch";
 import { colors, shadows } from "@/theme";
-import { LucideIcon } from "lucide-react-native";
+import { LucideIcon } from "@/icons";
 import { useState } from "react";
 import { StyleSheet } from "react-native";
 
@@ -13,9 +13,11 @@ type IconButtonProps = {
     variant?: "outline" | "plain" | "floating" | "onBlue"
     color?: string
     filled?: boolean
+    /** Falso tira o botão da ordem do Tab, para quando ele está escondido. */
+    focusable?: boolean
 }
 
-export function IconButton({ icon: Icon, label, onPress, variant = "outline", color = colors.foreground["DEFAULT"], filled = false }: IconButtonProps) {
+export function IconButton({ icon: Icon, label, onPress, variant = "outline", color = colors.foreground["DEFAULT"], filled = false, focusable = true }: IconButtonProps) {
     // o ícone salta quando a pessoa o preenche, e não quando a tela abre com ele cheio
     const [used, setUsed] = useState(false);
     const onBlue = variant === "onBlue";
@@ -28,6 +30,7 @@ export function IconButton({ icon: Icon, label, onPress, variant = "outline", co
             }}
             accessibilityRole="button"
             accessibilityLabel={label}
+            tabIndex={focusable ? 0 : -1}
             style={({ hovered, pressed }) => [
                 styles.button,
                 (variant === "outline" || variant === "floating") && styles.outline,

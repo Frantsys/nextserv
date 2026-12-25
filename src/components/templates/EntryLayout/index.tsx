@@ -5,7 +5,7 @@ import { assets, colors, constants } from "@/theme";
 import { pageEnter } from "@/utils/motion";
 import { useDesktop } from "@/hooks/useDesktop";
 import { Image } from "expo-image";
-import { ChevronLeft } from "lucide-react-native";
+import { ChevronLeft } from "@/icons";
 import { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -26,7 +26,7 @@ export function EntryLayout({ title, subtitle, onBack, compact = false, children
     const top = Math.max(insets.top, 24);
 
     return (
-        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.screen, desktop && styles.row]}>
+        <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} role="main" style={[styles.screen, desktop && styles.row]}>
             <Image source={assets.entryBackground} style={StyleSheet.absoluteFill} contentFit="cover" />
             {desktop ? (
                 <View style={styles.hero}>
@@ -35,10 +35,9 @@ export function EntryLayout({ title, subtitle, onBack, compact = false, children
                 </View>
             ) : (
                 <View style={[styles.header, { paddingTop: compact ? top : top + 24, paddingBottom: compact ? 16 : 40 }]}>
-                    <View style={styles.back}>
-                        <IconButton variant="onBlue" icon={ChevronLeft} label="Voltar" onPress={onBack} />
-                    </View>
-                    <Logo variant="row" />
+                    <IconButton variant="onBlue" icon={ChevronLeft} label="Voltar" onPress={onBack} />
+                    <View style={styles.logo}><Logo variant="row" /></View>
+                    <View style={styles.balance} />
                 </View>
             )}
             <View style={desktop ? styles.panel : styles.sheet} {...pageEnter(desktop ? "side" : "rise")}>
@@ -46,7 +45,7 @@ export function EntryLayout({ title, subtitle, onBack, compact = false, children
                     keyboardShouldPersistTaps="handled"
                     contentContainerStyle={desktop ? styles.panelContent : [styles.sheetContent, { paddingBottom: insets.bottom + 24 }]}
                 >
-                    <View style={[styles.form, compact && styles.formCompact, desktop && styles.formDesktop]}>
+                    <View style={[styles.form, desktop ? styles.formDesktop : compact && styles.formCompact]}>
                         {desktop && <IconButton icon={ChevronLeft} label="Voltar" onPress={onBack} />}
                         <View style={styles.heading}>
                             <Txt variant="h1" level={1}>{title}</Txt>
@@ -80,16 +79,18 @@ const styles = StyleSheet.create({
     },
     header: {
         flexDirection: "row",
-        justifyContent: "center",
-        alignItems: "flex-end",
+        alignItems: "center",
+        gap: 8,
         paddingHorizontal: 24,
     },
-    back: {
-        position: "absolute",
-        left: 24,
-        bottom: 0,
-        top: 0,
-        justifyContent: "center",
+    logo: {
+        flexGrow: 1,
+        alignItems: "center",
+    },
+    // a largura do botão, para a marca ficar no meio; cede em tela estreita
+    balance: {
+        flexBasis: 44,
+        flexShrink: 1,
     },
     sheet: {
         flex: 1,

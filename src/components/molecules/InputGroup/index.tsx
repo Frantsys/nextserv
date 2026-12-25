@@ -3,9 +3,9 @@ import { IconButton } from "@/components/atoms/IconButton";
 import { Txt } from "@/components/atoms/Txt";
 import { colors, shadows, typography } from "@/theme";
 import { smooth } from "@/utils/motion";
-import { useState } from "react"
+import { useId, useState } from "react"
 import { StyleSheet, TextInput, TextInputProps, View } from "react-native";
-import { CircleAlert, Eye, EyeOff, LucideIcon, X } from "lucide-react-native";
+import { CircleAlert, Eye, EyeOff, LucideIcon, X } from "@/icons";
 import Animated from "react-native-reanimated";
 
 type InputGroupProps = Omit<TextInputProps, "style"> & {
@@ -14,8 +14,8 @@ type InputGroupProps = Omit<TextInputProps, "style"> & {
     /** Usa `label` só como nome acessível. */
     hideLabel?: boolean
     error?: string
-    /** Falso só destaca o campo: quem usa mostra a mensagem em outro lugar. */
-    showError?: boolean
+    /** Id da mensagem, quando quem usa a mostra em outro lugar. O campo só fica destacado. */
+    errorId?: string
     help?: string
     /** Mostra o botão de limpar quando há texto. */
     onClear?: () => void
@@ -28,7 +28,7 @@ export function InputGroup({
     icon: Icon,
     hideLabel = false,
     error,
-    showError = true,
+    errorId,
     help,
     onClear,
     clearLabel = "Limpar",
@@ -39,6 +39,8 @@ export function InputGroup({
     const [focused, setFocused] = useState(false);
     const [hovered, setHovered] = useState(false);
     const [hidden, setHidden] = useState(true);
+    const messageId = useId();
+    const showError = !!error && !errorId;
     const hasButton = secureTextEntry || (onClear && !!rest.value);
 
     return (
@@ -67,6 +69,8 @@ export function InputGroup({
                     secureTextEntry={secureTextEntry && hidden}
                     accessibilityLabel={label}
                     accessibilityHint={error ?? help}
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error && errorId ? errorId : error || help ? messageId : undefined}
                 />
                 {secureTextEntry && (
                     <IconButton
@@ -78,15 +82,15 @@ export function InputGroup({
                 )}
                 {onClear && !!rest.value && <IconButton variant="plain" icon={X} label={clearLabel} onPress={onClear} />}
             </Animated.View>
-            {error && showError ? (
+            {showError ? (
                 <Appear>
                     <View style={styles.message} accessibilityRole="alert">
                         <CircleAlert size={16} color={colors.destructive["DEFAULT"]} style={styles.messageIcon} />
-                        <Txt variant="bodySm" color={colors.destructive["DEFAULT"]} style={styles.messageText}>{error}</Txt>
+                        <Txt id={messageId} variant="bodySm" color={colors.destructive["DEFAULT"]} style={styles.messageText}>{error}</Txt>
                     </View>
                 </Appear>
             ) : help ? (
-                <Txt variant="bodySm" color={colors.subtle_foreground["DEFAULT"]}>{help}</Txt>
+                <Txt id={messageId} variant="bodySm" color={colors.subtle_foreground["DEFAULT"]}>{help}</Txt>
             ) : null}
         </View>
     );

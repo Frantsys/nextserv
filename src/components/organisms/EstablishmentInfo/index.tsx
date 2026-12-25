@@ -1,20 +1,23 @@
 import { useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Heart, MapPin, Navigation, Star, Store } from "lucide-react-native";
+import { Heart, MapPin, Navigation, Star } from "@/icons";
 import { Button } from "@/components/atoms/Button";
 import { Divider } from "@/components/atoms/Divider";
 import { IconButton } from "@/components/atoms/IconButton";
 import { IconTile } from "@/components/atoms/IconTile";
+import { Skeleton } from "@/components/atoms/Skeleton";
 import { Txt } from "@/components/atoms/Txt";
-import { ServiceItem } from "@/components/molecules/ServiceItem";
+import { ServiceItem, ServiceItemSkeleton } from "@/components/molecules/ServiceItem";
 import { GuestDialog } from "@/components/organisms/GuestDialog";
 import { ApiError } from "@/services/api";
 import { setFavorite, useFavoriteIds } from "@/services/favorites";
 import { useSignedIn } from "@/services/session";
-import { colors } from "@/theme";
+import { colors, typography } from "@/theme";
 import { EstablishmentSearchResultDto } from "@/types";
+import { categoryIcon } from "@/utils/category";
 import { formatAddress, formatRating } from "@/utils/format";
+import { useDesktop } from "@/hooks/useDesktop";
 import { showToast } from "@/utils/toast";
 
 const subtle = colors.subtle_foreground["DEFAULT"];
@@ -33,8 +36,9 @@ export function EstablishmentInfo({ item, favoriteIds: [favorites, setFavorites]
     const signedIn = useSignedIn();
     const { id } = item;
     const [askLogin, setAskLogin] = useState(false);
-    const [savingFavorite, setSavingFavorite] = useState(false);
-    const favorite = favorites.includes(id);
+    // o que a pessoa acabou de tocar, enquanto a API não responde
+    const [saving, setSaving] = useState<boolean | null>(null);
+    const favorite = saving ?? favorites.includes(id);
 
     // abre o aplicativo de mapas, se houver, ou o navegador
     const openRoute = () => Linking.openURL(
@@ -43,18 +47,19 @@ export function EstablishmentInfo({ item, favoriteIds: [favorites, setFavorites]
 
     async function toggleFavorite() {
         if (!signedIn) return setAskLogin(true);
-        if (savingFavorite) return;
+        if (saving !== null) return;
+        const next = !favorite;
         let failedStatus: number | null = null;
-        setSavingFavorite(true);
+        setSaving(next);
         try {
-            await setFavorite(id, !favorite);
+            await setFavorite(id, next);
         } catch (failure) {
             failedStatus = (failure as ApiError).status;
         }
-        setSavingFavorite(false);
+        setSaving(null);
         if (failedStatus === null) {
-            setFavorites((ids) => (favorite ? ids.filter((other) => other !== id) : [...ids, id]));
-            showToast("success", favorite ? "Removido dos favoritos" : "Salvo nos favoritos");
+            setFavorites((ids) => (next ? [...ids, id] : ids.filter((other) => other !== id)));
+            showToast("success", next ? "Salvo nos favoritos" : "Removido dos favoritos");
         } else if (failedStatus !== 401) {
             // no 401 a sessão já avisou que terminou
             showToast("error", "Não foi possível salvar");
@@ -64,12 +69,12 @@ export function EstablishmentInfo({ item, favoriteIds: [favorites, setFavorites]
     return (
         <>
             <View style={styles.header}>
-                <IconTile icon={Store} size="large" />
+                <IconTile icon={categoryIcon(item.category)} size="large" />
                 <View style={styles.main}>
-                    <Txt variant="h1" level={1}>{item.displayName}</Txt>
+                    <Txt variant="h1" level={1} focusOnMount={!serviceId}>{item.displayName}</Txt>
                     <View style={styles.inline}>
-                        <Star size={16} color={colors.rating["DEFAULT"]} fill={colors.rating["DEFAULT"]} />
-                        <Txt variant="bodySm" color={subtle}>{item.rating === null ? "Novo" : `${formatRating(item.rating)} (${item.rating_count})`} · {item.category}</Txt>
+                        {item.rating !== null && <Star size={16} color={colors.rating["DEFAULT"]} fill={colors.rating["DEFAULT"]} />}
+                        <Txt variant="bodySm" color={subtle} style={styles.shrink}>{item.rating === null ? "Novo" : `${formatRating(item.rating)} (${item.rating_count})`} · {item.category}</Txt>
                     </View>
                 </View>
                 <IconButton
@@ -107,6 +112,31 @@ export function EstablishmentInfo({ item, favoriteIds: [favorites, setFavorites]
     );
 }
 
+/** Os mesmos blocos do conteúdo, para nada saltar quando ele chega. */
+export function EstablishmentInfoSkeleton() {
+    const { h1, bodySm } = useDesktop() ? typography.desktop : typography.mobile;
+    return (
+        <>
+            <View style={styles.header} accessible accessibilityLabel="Carregando estabelecimento" role="status">
+                <Skeleton width={64} height={64} radius={16} />
+                <View style={styles.main}>
+                    <View style={[styles.line, { height: h1.lineHeight }]}><Skeleton width="80%" height={h1.fontSize} /></View>
+                    <View style={[styles.line, { height: bodySm.lineHeight }]}><Skeleton width="50%" height={bodySm.fontSize} /></View>
+                </View>
+                <Skeleton width={44} height={44} radius={24} />
+            </View>
+            <View style={[styles.inline, styles.address, styles.addressLine]}>
+                <Skeleton width={20} height={20} radius={12} />
+                <Skeleton width="70%" height={16} />
+            </View>
+            <Skeleton width="100%" height={48} radius={32} />
+            <View style={styles.divider}><Divider /></View>
+            <Txt variant="h2" level={2}>Serviços</Txt>
+            {Array.from({ length: 3 }, (_, i) => <ServiceItemSkeleton key={i} />)}
+        </>
+    );
+}
+
 const styles = StyleSheet.create({
     header: {
         flexDirection: "row",
@@ -117,6 +147,12 @@ const styles = StyleSheet.create({
         flex: 1,
         minWidth: 0,
     },
+    shrink: {
+        flexShrink: 1,
+    },
+    line: {
+        justifyContent: "center",
+    },
     inline: {
         flexDirection: "row",
         alignItems: "center",
@@ -124,6 +160,9 @@ const styles = StyleSheet.create({
     },
     address: {
         gap: 8,
+    },
+    addressLine: {
+        height: typography.mobile.body.lineHeight,
     },
     divider: {
         marginVertical: 8,

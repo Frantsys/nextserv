@@ -2,7 +2,7 @@ import { Button } from "@/components/atoms/Button";
 import { IconTile } from "@/components/atoms/IconTile";
 import { Txt } from "@/components/atoms/Txt";
 import { colors } from "@/theme";
-import { LucideIcon } from "lucide-react-native";
+import { LucideIcon } from "@/icons";
 import { StyleSheet, View } from "react-native";
 
 type Action = { label: string; onPress: () => void };
@@ -23,7 +23,7 @@ export function EmptyState({ icon, title, text, level = 2, action, secondaryActi
             <IconTile icon={icon} size="large" />
             <View style={styles.texts}>
                 <Txt variant="h2" level={level} style={styles.centered}>{title}</Txt>
-                {text && <Txt color={colors.subtle_foreground["DEFAULT"]} style={styles.centered}>{text}</Txt>}
+                {text && <Txt color={colors.subtle_foreground["DEFAULT"]} style={[styles.centered, styles.text]}>{text}</Txt>}
             </View>
             {action && (
                 <View style={styles.actions}>
@@ -42,7 +42,11 @@ const styles = StyleSheet.create({
         paddingVertical: 24,
     },
     texts: {
+        alignItems: "center",
         gap: 8,
+    },
+    text: {
+        maxWidth: 360,
     },
     centered: {
         textAlign: "center",

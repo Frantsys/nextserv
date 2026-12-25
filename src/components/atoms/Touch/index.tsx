@@ -1,6 +1,6 @@
 import { smooth } from "@/utils/motion";
-import { ReactNode, useState } from "react";
-import { Pressable, PressableProps, StyleProp, ViewStyle } from "react-native";
+import { ReactNode, Ref, useState } from "react";
+import { Pressable, PressableProps, StyleProp, View, ViewStyle } from "react-native";
 import Animated, { useReducedMotion } from "react-native-reanimated";
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -8,6 +8,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 type Interaction = { hovered: boolean; pressed: boolean };
 
 type TouchProps = Omit<PressableProps, "style" | "children"> & {
+    ref?: Ref<View>
     /** Tamanho enquanto está pressionado. */
     pressedScale?: number
     style?: StyleProp<ViewStyle> | ((state: Interaction) => StyleProp<ViewStyle>)

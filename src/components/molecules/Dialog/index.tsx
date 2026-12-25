@@ -14,14 +14,22 @@ type DialogProps = {
     detail?: string
     /** Esc na web e botão voltar no Android. */
     onClose: () => void
-    actions: { label: string; variant?: ButtonVariant; disabled?: boolean; onPress: () => void }[]
+    /** Com uma ação em `loading`, o diálogo não fecha e as outras ficam desabilitadas. */
+    actions: { label: string; variant?: ButtonVariant; disabled?: boolean; loading?: boolean; onPress: () => void }[]
     /** Entre o texto e os botões. */
     children?: ReactNode
 }
 
 export function Dialog(props: DialogProps) {
+    const busy = props.actions.some((action) => action.loading);
     return (
-        <Modal visible={props.visible} transparent animationType="fade" onRequestClose={props.onClose}>
+        <Modal
+            visible={props.visible}
+            transparent
+            animationType="fade"
+            aria-label={props.title}
+            onRequestClose={busy ? undefined : props.onClose}
+        >
             <DialogContent {...props} />
         </Modal>
     );
@@ -31,6 +39,7 @@ export function Dialog(props: DialogProps) {
 const DialogContent = memo(function DialogContent({ title, text, detail, actions, children }: DialogProps) {
     const desktop = useDesktop();
     const insets = useSafeAreaInsets();
+    const busy = actions.some((action) => action.loading);
     return (
             <View style={[styles.backdrop, desktop && styles.centered]}>
                 <Appear from={desktop ? "small" : "sheet"}>
@@ -43,7 +52,9 @@ const DialogContent = memo(function DialogContent({ title, text, detail, actions
                         {detail && <Txt>{detail}</Txt>}
                         {children}
                         <View style={styles.actions}>
-                            {actions.map((action) => <Button key={action.label} {...action} />)}
+                            {actions.map((action) => (
+                                <Button key={action.label} {...action} disabled={action.disabled || (busy && !action.loading)} />
+                            ))}
                         </View>
                     </View>
                 </Appear>

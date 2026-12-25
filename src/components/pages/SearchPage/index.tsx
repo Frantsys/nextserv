@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Heart, SearchX, Store } from "lucide-react-native";
+import { Heart, SearchX, Store } from "@/icons";
 import { Button } from "@/components/atoms/Button";
 import { Chip } from "@/components/atoms/Chip";
 import { Txt } from "@/components/atoms/Txt";
@@ -37,7 +37,8 @@ export function SearchPage() {
     // não espera o GPS: a lista aparece sem distância e se atualiza quando a posição chega
     const search =
         useEstablishments({ query, coords, favorites: onlyFavorites, area }, granted !== null);
-    const { items, total } = search;
+    const { items, total, outdated, error } = search;
+    const emptyArea = !!area && !error && items?.length === 0;
     const chipColor = onlyFavorites ? colors.white["DEFAULT"] : colors.foreground["DEFAULT"];
 
     useEffect(() => {
@@ -62,8 +63,8 @@ export function SearchPage() {
             <MapLayout
                 pins={(items ?? []).map((item) => pinOf(item, item.id === hoveredId))}
                 you={coords}
-                // com uma área escolhida, o mapa fica onde a pessoa o pôs; buscando, espera os resultados
-                fit={!area && !!items}
+                // com uma área escolhida, o mapa fica onde a pessoa o pôs; buscando, espera os resultados; sem nenhum, não sai do lugar
+                fit={!area && !!items?.length && !outdated}
                 frameKey={frames}
                 onPinPress={(id) => router.push({ pathname: "/establishment/[id]", params: { id } })}
                 onMove={setSeen}
@@ -78,7 +79,7 @@ export function SearchPage() {
                 controls={<SearchControls value={text} onChange={setText} onLocate={locate} />}
             >
                 <View style={styles.titleRow}>
-                    <View accessibilityLiveRegion="polite" style={styles.title}>
+                    <View accessibilityLiveRegion="polite" style={[styles.title, outdated && styles.outdated]}>
                         {total > 0 && (
                             <Txt variant="h1" level={1}>{total} {total === 1 ? "resultado" : "resultados"}</Txt>
                         )}
@@ -93,12 +94,28 @@ export function SearchPage() {
                         <Txt variant="label" color={chipColor}>Favoritos</Txt>
                     </Chip>
                 </View>
-                {area && <Button variant="text" label="Buscar em todo lugar" onPress={searchEverywhere} />}
+                {area && !emptyArea && <Button variant="text" label="Buscar em todo lugar" onPress={searchEverywhere} />}
                 <EstablishmentList
                     search={search}
                     onHover={setHoveredId}
                     level={1}
-                    empty={query ? (
+                    empty={area ? (
+                        <EmptyState
+                            icon={SearchX}
+                            level={1}
+                            title={onlyFavorites ? "Nenhum favorito nesta área" : "Nenhum local nesta área"}
+                            text={query ? `Não achamos nada para "${query}" nesta parte do mapa.` : "Mova o mapa ou busque em todo lugar."}
+                            action={{ label: "Buscar em todo lugar", onPress: searchEverywhere }}
+                        />
+                    ) : query && onlyFavorites ? (
+                        <EmptyState
+                            icon={Heart}
+                            level={1}
+                            title="Nenhum favorito encontrado"
+                            text={`Não achamos nada para "${query}" nos seus favoritos.`}
+                            action={{ label: "Buscar em todos os locais", onPress: () => setFavoritesChip(false) }}
+                        />
+                    ) : query ? (
                         <EmptyState
                             icon={SearchX}
                             level={1}
@@ -106,8 +123,6 @@ export function SearchPage() {
                             text={`Não achamos nada para "${query}". Tente outro serviço ou local.`}
                             action={{ label: "Limpar busca", onPress: () => setText("") }}
                         />
-                    ) : area ? (
-                        <EmptyState icon={SearchX} level={1} title="Nenhum local nesta área" text="Mova o mapa ou busque em todo lugar." />
                     ) : onlyFavorites ? (
                         <EmptyState
                             icon={Heart}
@@ -123,7 +138,7 @@ export function SearchPage() {
             </MapLayout>
             <GuestDialog
                 visible={askLogin}
-                title="Entre para salvar favoritos"
+                title="Entre para ver seus favoritos"
                 text="Seus favoritos ficam salvos na sua conta."
                 returnTo={{ next: "search" }}
                 onClose={() => setAskLogin(false)}
@@ -140,6 +155,9 @@ const styles = StyleSheet.create({
     },
     title: {
         flex: 1,
+    },
+    outdated: {
+        opacity: 0.6,
     },
     chip: {
         height: 44,

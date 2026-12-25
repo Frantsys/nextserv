@@ -6,7 +6,7 @@ import { Txt } from "@/components/atoms/Txt";
 import { useSignedIn } from "@/services/session";
 import { colors } from "@/theme";
 import { usePathname, useRouter } from "expo-router";
-import { CalendarDays, House, Search } from "lucide-react-native";
+import { CalendarDays, House, Search } from "@/icons";
 import { StyleSheet, View } from "react-native";
 
 const ITEMS = [

@@ -1,13 +1,13 @@
-import { StyleSheet, View } from "react-native";
+import { Platform, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ChevronLeft, SearchX } from "lucide-react-native";
+import Head from "expo-router/head";
+import { ChevronLeft, SearchX } from "@/icons";
 import { IconButton } from "@/components/atoms/IconButton";
 import { EmptyState } from "@/components/molecules/EmptyState";
-import { EstablishmentCardSkeletons } from "@/components/molecules/EstablishmentCard";
 import { LoadError } from "@/components/molecules/LoadError";
 import { AppHeader } from "@/components/organisms/AppHeader";
 import { Booking } from "@/components/organisms/Booking";
-import { EstablishmentInfo } from "@/components/organisms/EstablishmentInfo";
+import { EstablishmentInfo, EstablishmentInfoSkeleton } from "@/components/organisms/EstablishmentInfo";
 import { pinOf } from "@/components/organisms/Map/shared";
 import { MapLayout } from "@/components/templates/MapLayout";
 import { useDesktop } from "@/hooks/useDesktop";
@@ -35,6 +35,7 @@ export function EstablishmentPage() {
 
     return (
         <View style={styles.screen}>
+            {Platform.OS === "web" && item && <Head><title>{`${item.displayName} · NextServ`}</title></Head>}
             {desktop && <AppHeader />}
             <MapLayout
                 pins={item ? [pinOf(item, true)] : []}
@@ -62,7 +63,7 @@ export function EstablishmentPage() {
                 ) : error ? (
                     <LoadError error={error} onRetry={retry} level={1} />
                 ) : (
-                    <EstablishmentCardSkeletons count={1} label="Carregando estabelecimento" />
+                    <EstablishmentInfoSkeleton />
                 )}
             </MapLayout>
         </View>

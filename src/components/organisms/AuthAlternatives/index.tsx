@@ -41,7 +41,7 @@ export function AuthAlternatives({ question, linkLabel, onLink }: AuthAlternativ
                         variant="outline"
                         label={sending ? "Entrando..." : "Entrar com o Google"}
                         icon={<Image source={assets.google} style={styles.google} />}
-                        disabled={sending}
+                        loading={sending}
                         onPress={() => submit({}, signInWithGoogle)}
                     />
                 </>

@@ -1,5 +1,5 @@
 import { StyleSheet, View } from "react-native";
-import { UserRound } from "lucide-react-native";
+import { UserRound } from "@/icons";
 import { IconTile } from "@/components/atoms/IconTile";
 import { Skeleton } from "@/components/atoms/Skeleton";
 import { Txt } from "@/components/atoms/Txt";

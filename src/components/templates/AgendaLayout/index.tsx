@@ -6,6 +6,9 @@ import { ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+const MARGIN = 72;
+const MAX_WIDTH = 1296;
+
 /** Calendário e o dia escolhido: lado a lado no desktop, em folha no mobile. */
 export function AgendaLayout({ title, calendar, children }: { title: string; calendar: ReactNode; children: ReactNode }) {
     const desktop = useDesktop();
@@ -13,7 +16,7 @@ export function AgendaLayout({ title, calendar, children }: { title: string; cal
     const heading = <Txt variant="h1" level={1}>{title}</Txt>;
 
     return desktop ? (
-        <ScrollView style={styles.screen} contentContainerStyle={styles.desktop}>
+        <ScrollView role="main" style={styles.screen} contentContainerStyle={styles.desktop}>
             {heading}
             <View style={styles.panels} {...pageEnter("rise")}>
                 <View style={[styles.panel, styles.calendarPanel]}>{calendar}</View>
@@ -21,7 +24,7 @@ export function AgendaLayout({ title, calendar, children }: { title: string; cal
             </View>
         </ScrollView>
     ) : (
-        <ScrollView style={styles.screen} contentContainerStyle={[styles.mobile, { paddingTop: insets.top + 12 }]}>
+        <ScrollView role="main" style={styles.screen} contentContainerStyle={[styles.mobile, { paddingTop: insets.top + 12 }]}>
             <View style={styles.calendar}>
                 {heading}
                 {calendar}
@@ -38,8 +41,11 @@ const styles = StyleSheet.create({
     },
     desktop: {
         gap: 24,
+        width: "100%",
+        maxWidth: MAX_WIDTH + 2 * MARGIN,
+        alignSelf: "center",
         paddingVertical: 24,
-        paddingHorizontal: 72,
+        paddingHorizontal: MARGIN,
     },
     panels: {
         flexDirection: "row",
@@ -64,6 +70,7 @@ const styles = StyleSheet.create({
         flexGrow: 1,
     },
     calendar: {
+        gap: 12,
         paddingHorizontal: 24,
         paddingBottom: 12,
     },

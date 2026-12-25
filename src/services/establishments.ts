@@ -26,24 +26,33 @@ export function useEstablishments({ query = "", coords, favorites = false, area 
     const position = coords && `${coords.lat} ${coords.lng}`;
     // na key: se a sessão termina, a API recusa a busca e é preciso refazê-la sem o token
     const token = useToken();
-    const scope = JSON.stringify([query, favorites && token, area]);
-    const [more, setMore] = useState({ scope, pages: 1 });
-    const pages = more.scope === scope ? more.pages : 1;
+    const scope = JSON.stringify([favorites && token, area]);
+    // o texto muda a cada letra: fica fora do scope, para a lista não piscar, mas volta à primeira página
+    const listing = JSON.stringify([query, scope]);
+    const [more, setMore] = useState({ listing, pages: 1 });
+    const pages = more.listing === listing ? more.pages : 1;
 
-    const { data, loading, ...rest } = useQuery(ready ? `${scope} ${pages} ${position} ${token}` : null, async () => {
+    const { data, loading, error, ...rest } = useQuery(ready ? `${listing} ${pages} ${position} ${token}` : null, async () => {
         const results = await Promise.all(Array.from({ length: pages }, (_, page) =>
             requestPage<EstablishmentSearchResultDto>("/establishments", {
                 query: query || undefined, ...coords, favorites: favorites || undefined, bbox: area?.join(), page, size: PAGE_SIZE,
             })));
-        return { items: results.flatMap(({ items }) => items), total: results[0].total };
+        return { query, items: results.flatMap(({ items }) => items), total: results[0].total };
     }, ready ? scope : null);
+
+    const outdated = data !== undefined && data.query !== query;
+    // a lista da busca anterior só serve enquanto a nova não responde, e se tiver o que mostrar
+    const shown = outdated && (error || data.items.length === 0) ? undefined : data;
 
     return {
         ...rest,
-        items: data?.items,
-        total: data?.total ?? 0,
+        error,
+        items: shown?.items,
+        total: shown?.total ?? 0,
+        /** `items` ainda é o resultado do texto anterior. */
+        outdated: outdated && shown !== undefined,
         loading: loading || !ready,
-        loadMore: () => setMore({ scope, pages: pages + 1 }),
+        loadMore: () => setMore({ listing, pages: pages + 1 }),
     };
 }
 

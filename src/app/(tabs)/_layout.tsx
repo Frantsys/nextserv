@@ -1,5 +1,5 @@
 import { Tabs } from "expo-router";
-import { CalendarDays, House, Search } from "lucide-react-native";
+import { CalendarDays, House, Search } from "@/icons";
 import { Platform, StyleSheet, View } from "react-native";
 import { AppHeader } from "@/components/organisms/AppHeader";
 import { TabBar } from "@/components/organisms/TabBar";

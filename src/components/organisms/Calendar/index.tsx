@@ -7,7 +7,7 @@ import { MONTHS, WEEK_SHORT, toDay } from "@/utils/dates";
 import { colors } from "@/theme";
 import { smooth } from "@/utils/motion";
 import { useDesktop } from "@/hooks/useDesktop";
-import { ChevronLeft, ChevronRight } from "lucide-react-native";
+import { ChevronLeft, ChevronRight } from "@/icons";
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -38,7 +38,8 @@ export function Calendar({ selected, onSelect, countOn }: CalendarProps) {
 
     function changeMonth(delta: number) {
         setSide(delta > 0 ? "right" : "left");
-        onSelect(toDay(new Date(year, month - 1 + delta, 1)));
+        const first = toDay(new Date(year, month - 1 + delta, 1));
+        onSelect(first.slice(0, 7) === today.slice(0, 7) ? today : first);
     }
 
     return (

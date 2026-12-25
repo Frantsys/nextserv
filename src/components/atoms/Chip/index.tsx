@@ -9,10 +9,12 @@ type ChipProps = {
     disabled?: boolean
     onPress: () => void
     accessibilityLabel: string
+    /** Id da mensagem de erro do que esta opção resolve. */
+    errorId?: string
     style?: StyleProp<ViewStyle>
 }
 
-export function Chip({ children, selected, disabled = false, onPress, accessibilityLabel, style }: ChipProps) {
+export function Chip({ children, selected, disabled = false, onPress, accessibilityLabel, errorId, style }: ChipProps) {
     return (
         <Touch
             pressedScale={0.95}
@@ -23,6 +25,8 @@ export function Chip({ children, selected, disabled = false, onPress, accessibil
             accessibilityState={{ selected, disabled }}
             // na web, "selected" não vale para botão: quem usa leitor de tela ouve "pressionado"
             aria-pressed={selected}
+            aria-invalid={errorId ? true : undefined}
+            aria-describedby={errorId}
             style={({ hovered }) => [
                 styles.chip,
                 hovered && styles.hovered,

@@ -1,6 +1,6 @@
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { CalendarDays, Clock, MapPin } from "lucide-react-native";
+import { CalendarDays, Clock, MapPin } from "@/icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Appear } from "@/components/atoms/Appear";
 import { Button } from "@/components/atoms/Button";
@@ -35,7 +35,7 @@ export function BookingCreated({ schedule, item }: { schedule: Schedule; item: E
         >
             <View style={styles.createdHeader} accessibilityLiveRegion="polite">
                 <SuccessCheck />
-                <Txt variant={desktop ? "h2" : "h1"} level={desktop ? 2 : 1}>Agendamento criado</Txt>
+                <Txt variant={desktop ? "h2" : "h1"} level={desktop ? 2 : 1} focusOnMount>Agendamento criado</Txt>
             </View>
             <Appear delay={280} style={styles.receipt}>
                 <View>

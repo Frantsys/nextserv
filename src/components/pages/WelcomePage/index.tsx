@@ -1,6 +1,6 @@
 import { Redirect, useRouter } from "expo-router";
 import { Image } from "expo-image";
-import { StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuthOptions } from "@/services/auth";
 import { Button } from "@/components/atoms/Button";
@@ -23,10 +23,10 @@ export function WelcomePage() {
     if (useSignedIn()) return <Redirect href="/(tabs)/home" />;
 
     return (
-        <View style={styles.screen}>
+        <View style={styles.screen} role="main">
             <Image source={assets.entryBackground} style={StyleSheet.absoluteFill} contentFit="cover" />
-            <View
-                style={[
+            <ScrollView
+                contentContainerStyle={[
                     styles.content,
                     desktop ? styles.contentDesktop : { paddingTop: insets.top + 72, paddingBottom: Math.max(insets.bottom, 34) + 12 },
                 ]}
@@ -47,7 +47,7 @@ export function WelcomePage() {
                     </View>
                     <Button variant="onBlueText" label="Entrar como visitante" onPress={() => router.replace("/(tabs)/home")} style={styles.guest} />
                 </View>
-            </View>
+            </ScrollView>
         </View>
     );
 }
@@ -57,15 +57,18 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: colors.primary["DEFAULT"],
     },
+    // ocupa a tela e, em uma tela baixa, passa dela e rola
     content: {
-        flex: 1,
+        flexGrow: 1,
         justifyContent: "space-between",
         alignItems: "center",
+        gap: 32,
         paddingHorizontal: 24,
     },
     contentDesktop: {
         justifyContent: "center",
         gap: 48,
+        paddingVertical: 24,
     },
     brand: {
         alignItems: "center",

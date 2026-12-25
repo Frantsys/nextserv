@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { ChevronLeft, Store, X } from "lucide-react-native";
+import { useRef, useState } from "react";
+import { Platform, ScrollView, StyleSheet, View } from "react-native";
+import { ChevronLeft, X } from "@/icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError } from "@/services/api";
 import { Button } from "@/components/atoms/Button";
@@ -13,7 +13,8 @@ import { LoadError } from "@/components/molecules/LoadError";
 import { Notice } from "@/components/molecules/Notice";
 import { BookingCreated } from "@/components/organisms/BookingCreated";
 import { GuestDialog } from "@/components/organisms/GuestDialog";
-import { formatDay, formatPrice, formatTimeRange } from "@/utils/format";
+import { categoryIcon } from "@/utils/category";
+import { formatDay, formatDayShort, formatDuration, formatPrice, formatTimeRange } from "@/utils/format";
 import { WEEK_SHORT, addMinutes } from "@/utils/dates";
 import { createSchedule, useAvailability } from "@/services/schedules";
 import { useSignedIn } from "@/services/session";
@@ -49,6 +50,8 @@ export function Booking({ item, service, initialDay, initialTime, onClose }: Boo
     const [chosenTime, setChosenTime] = useState(initialTime ?? null);
     const [conflict, setConflict] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
+    // o estado só muda na próxima renderização, tarde demais para barrar um segundo toque
+    const busy = useRef(false);
     const [askLogin, setAskLogin] = useState(false);
     const [created, setCreated] = useState<Schedule | null>(null);
 
@@ -70,8 +73,9 @@ export function Booking({ item, service, initialDay, initialTime, onClose }: Boo
     }
 
     async function confirm() {
-        if (!time || !shown) return;
+        if (!time || !shown || busy.current) return;
         if (!signedIn) return setAskLogin(true);
+        busy.current = true;
         setSaving(true);
         try {
             setCreated(await createSchedule({ serviceId: service.id, day: shown.day, start_time: time }));
@@ -80,7 +84,7 @@ export function Booking({ item, service, initialDay, initialTime, onClose }: Boo
             // 400: o horário passou, ou o local mudou o funcionamento, com a tela aberta
             if (status === 409 || status === 400) {
                 setChosenTime(null);
-                setConflict(message);
+                setConflict(status === 400 ? "Este horário não está mais disponível." : message);
                 retry();
             } else if (status === 401) {
                 setAskLogin(true);
@@ -92,11 +96,12 @@ export function Booking({ item, service, initialDay, initialTime, onClose }: Boo
                 showToast("error", "Não foi possível agendar");
             }
         }
+        busy.current = false;
         setSaving(false);
     }
 
     const slot = { width: desktop ? "20%" : "25%", padding: 4 } as const;
-    const mobileTop = !desktop && { paddingTop: Math.max(insets.top, 47) + 12 };
+    const mobileTop = !desktop && { paddingTop: (Platform.OS === "web" ? insets.top : Math.max(insets.top, 47)) + 12 };
 
     if (created) return <BookingCreated schedule={created} item={item} />;
 
@@ -105,14 +110,15 @@ export function Booking({ item, service, initialDay, initialTime, onClose }: Boo
             <ScrollView style={desktop ? styles.scrollDesktop : styles.scroll} contentContainerStyle={[styles.content, mobileTop]}>
                 <View style={styles.header}>
                     {!desktop && <IconButton icon={ChevronLeft} label="Voltar" onPress={onClose} />}
-                    <Txt variant={desktop ? "h2" : "h1"} level={desktop ? 2 : 1} style={styles.fill}>Agendar</Txt>
+                    <Txt variant={desktop ? "h2" : "h1"} level={desktop ? 2 : 1} focusOnMount style={styles.fill}>Agendar</Txt>
                     {desktop && <IconButton icon={X} label="Fechar agendamento" onPress={onClose} />}
                 </View>
 
                 <View style={styles.summary}>
-                    <IconTile icon={Store} />
+                    <IconTile icon={categoryIcon(item.category)} />
                     <View style={styles.fill}>
-                        <Txt variant="h3">{service.name} · {service.duration_minutes} min · {formatPrice(service.price)}</Txt>
+                        <Txt variant="h3">{service.name}</Txt>
+                        <Txt variant="bodySm">{formatDuration(duration)} · {formatPrice(service.price)}</Txt>
                         <Txt variant="bodySm" color={subtle}>{item.displayName}</Txt>
                     </View>
                 </View>
@@ -185,23 +191,23 @@ export function Booking({ item, service, initialDay, initialTime, onClose }: Boo
                                 })}
                             </View>
                         )}
-                        {!error && <Txt variant="bodySm" color={subtle}>Riscado: ocupado</Txt>}
+                        {!error && shown?.times.some(({ available }) => !available) && <Txt variant="bodySm" color={subtle}>Riscado: ocupado</Txt>}
                     </View>
                 )}
             </ScrollView>
 
             <View style={[styles.footer, !desktop && { paddingBottom: Math.max(insets.bottom, 24) + 8 }]}>
-                <View style={styles.fill} accessibilityLiveRegion="polite">
+                <View style={styles.choice} accessibilityLiveRegion="polite">
                     {time && shown ? (
                         <>
-                            <Txt variant="bodySm">{formatDay(shown.day)}</Txt>
+                            <Txt variant="bodySm">{desktop ? formatDay(shown.day) : formatDayShort(shown.day)}</Txt>
                             <Txt variant="h3">{formatTimeRange(slotAt(time))}</Txt>
                         </>
                     ) : (
                         <Txt variant="bodySm">Escolha um horário</Txt>
                     )}
                 </View>
-                <Button label={saving ? "Confirmando..." : "Confirmar"} disabled={!time || saving} onPress={confirm} style={styles.confirm} />
+                <Button label={saving ? "Confirmando..." : "Confirmar"} disabled={!time} loading={saving} onPress={confirm} style={styles.confirm} />
             </View>
 
             <GuestDialog
@@ -277,12 +283,21 @@ const styles = StyleSheet.create({
     footer: {
         flexDirection: "row",
         alignItems: "center",
+        justifyContent: "space-between",
         gap: 16,
         padding: 24,
         backgroundColor: white,
         boxShadow: shadows.sheet,
     },
+    choice: {
+        flexShrink: 1,
+        minWidth: 0,
+    },
+    // ocupa o que o horário deixa, para os dois caberem em 320
     confirm: {
-        width: 186,
+        flex: 1,
+        minWidth: 130,
+        maxWidth: 186,
+        paddingHorizontal: 15,
     },
 });

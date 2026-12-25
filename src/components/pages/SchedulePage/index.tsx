@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Lock } from "lucide-react-native";
+import { Lock } from "@/icons";
 import { EmptyState } from "@/components/molecules/EmptyState";
 import { Calendar } from "@/components/organisms/Calendar";
 import { DaySchedule } from "@/components/organisms/DaySchedule";
@@ -27,7 +27,7 @@ export function SchedulePage() {
 
     return (
         <AgendaLayout title="Agenda" calendar={<Calendar selected={selected} onSelect={setSelected} countOn={countOn} />}>
-            {signedIn ? <DaySchedule day={selected} agenda={agenda} /> : (
+            {signedIn ? <DaySchedule day={selected} agenda={agenda} onSelectDay={setSelected} /> : (
                 <EmptyState
                     icon={Lock}
                     title="Entre para ver sua agenda"

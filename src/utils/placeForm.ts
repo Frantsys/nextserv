@@ -137,6 +137,24 @@ export function validatePlace(form: PlaceFormValues) {
     return errors;
 }
 
+/** Os títulos das seções do formulário e as chaves de erro de cada uma. */
+const SECTIONS: [title: string, keys: RegExp][] = [
+    ["Sobre o local", /^(displayName|category)$/],
+    ["Endereço", /^(address|latitude|longitude)/],
+    ["Serviços", /^services/],
+    ["Horário de funcionamento", /^opening_hours/],
+];
+
+/** O que falta corrigir, por seção. Um erro sem campo na tela aparece com a própria mensagem. */
+export function summarizeErrors(errors: Partial<Record<string, string>>) {
+    const keys = Object.keys(errors);
+    const titles = SECTIONS.filter(([, pattern]) => keys.some((key) => pattern.test(key))).map(([title]) => title);
+    if (titles.length === 0) return errors[keys[0]];
+    return `Falta corrigir: ${titles.join(", ").replace(/, ([^,]*)$/, " e $1")}.`;
+}
+
 console.assert(maskTime("0800") === "08:00" && maskTime("08") === "08" && maskZipCode("59020100") === "59020-100", "máscaras");
 console.assert(parsePrice("1.234,50") === 1234.5 && parsePrice("1.200") === 1200 && parsePrice("40.50") === 40.5 && Number.isNaN(parsePrice("4,555")), "parsePrice");
 console.assert(Object.keys(validatePlace(emptyPlace())).length === 11, "validatePlace com o formulário vazio");
+console.assert(summarizeErrors({}) === undefined && summarizeErrors({ slug: "Já existe." }) === "Já existe.", "summarizeErrors sem seção");
+console.assert(summarizeErrors(validatePlace(emptyPlace())) === "Falta corrigir: Sobre o local, Endereço e Serviços.", "summarizeErrors com três seções");

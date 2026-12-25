@@ -1,6 +1,6 @@
 import { StyleSheet, View } from "react-native";
 import { Redirect, useRouter } from "expo-router";
-import { Store } from "lucide-react-native";
+import { Store } from "@/icons";
 import { Appear } from "@/components/atoms/Appear";
 import { Button } from "@/components/atoms/Button";
 import { EmptyState } from "@/components/molecules/EmptyState";
@@ -30,7 +30,7 @@ export function PlacesPage() {
                 <EmptyState
                     icon={Store}
                     title="Você ainda não tem locais"
-                    text="Cadastre seu negócio para receber agendamentos pelo NextServ."
+                    text="Cadastre seu negócio para ele aparecer na busca do NextServ."
                     action={{ label: "Cadastrar local", onPress: create }}
                 />
             )}

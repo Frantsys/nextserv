@@ -1,6 +1,7 @@
 import * as Location from "expo-location";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
+import { Platform } from "react-native";
 import { showToast } from "@/utils/toast";
 
 export type Coords = { lat: number; lng: number };
@@ -49,7 +50,7 @@ export function useLocation() {
         const granted = await Location.requestForegroundPermissionsAsync().then((p) => p.granted).catch(() => false);
         if (!granted) {
             setState({ granted, coords: null, locating: false });
-            showToast("info", "Permita a localização nas configurações do aparelho.");
+            showToast("info", `Permita a localização nas configurações do ${Platform.OS === "web" ? "navegador" : "aparelho"}.`);
             return false;
         }
         setState((old) => ({ granted, coords: old.coords, locating: !old.coords }));

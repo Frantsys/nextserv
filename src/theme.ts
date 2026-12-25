@@ -168,6 +168,7 @@ export const shadows = {
   card: "0 2px 8px rgba(0, 0, 0, 0.04)",
   sheet: "0 -2px 12px rgba(0, 0, 0, 0.06)",
   float: "0 4px 16px rgba(0, 0, 0, 0.08)",
+  nav: "0 4px 20px rgba(0, 0, 0, 0.16)",
   glow: "0 4px 12px rgba(37, 99, 235, 0.25)",
   focus: "0 0 0 2px #ffffff, 0 0 0 4px #2563EB",
 } as const;
@@ -183,10 +184,8 @@ export const fonts = {
         bold: 'DMSans_700Bold', 
     }, 
     heading: { 
-        regular: 'Manrope_400Regular', 
         semiBold: 'Manrope_600SemiBold', 
         bold: 'Manrope_700Bold', 
-        extraBold: 'Manrope_800ExtraBold', 
     }, 
 } as const;
 
