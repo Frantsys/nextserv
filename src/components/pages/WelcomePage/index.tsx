@@ -8,6 +8,7 @@ import { Logo } from "@/components/atoms/Logo";
 import { Txt } from "@/components/atoms/Txt";
 import { useSignedIn } from "@/services/session";
 import { assets, colors } from "@/theme";
+import { pageEnter } from "@/utils/motion";
 import { useDesktop } from "@/hooks/useDesktop";
 
 const white = colors.white["DEFAULT"];
@@ -31,7 +32,7 @@ export function WelcomePage() {
                 ]}
             >
                 <View style={styles.brand}>
-                    <Logo variant="stacked" />
+                    <View {...pageEnter("drop")}><Logo variant="stacked" /></View>
                     <View style={styles.texts}>
                         <Txt variant="display" level={1} color={white} style={styles.centered}>
                             {desktop ? "Encontre. Agende. Resolva." : "Encontre. Agende.\nResolva."}
@@ -39,7 +40,7 @@ export function WelcomePage() {
                         <Txt color={white} style={styles.centered}>Ache serviços perto de você e marque seu horário.</Txt>
                     </View>
                 </View>
-                <View style={styles.actions}>
+                <View style={styles.actions} {...pageEnter("rise")}>
                     <View style={[styles.buttons, desktop && styles.buttonsDesktop]}>
                         <Button variant="onBlue" label="Quero começar" onPress={() => router.replace("/signup")} style={desktop && styles.half} />
                         <Button variant="onBlueOutline" label="Já sou cliente" onPress={() => router.replace("/login")} style={desktop && styles.half} />

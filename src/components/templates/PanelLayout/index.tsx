@@ -3,6 +3,7 @@ import { Txt } from "@/components/atoms/Txt";
 import { AppHeader } from "@/components/organisms/AppHeader";
 import { useDesktop } from "@/hooks/useDesktop";
 import { colors, shadows } from "@/theme";
+import { pageEnter } from "@/utils/motion";
 import { ChevronLeft } from "lucide-react-native";
 import { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
@@ -34,7 +35,7 @@ export function PanelLayout({ title, onBack, wide = false, backOnDesktop = false
                     {(!desktop || backOnDesktop) && <IconButton icon={ChevronLeft} label="Voltar" onPress={onBack} />}
                     <Txt variant="h1" level={1} style={styles.title}>{title}</Txt>
                 </View>
-                <View style={desktop ? [styles.panel, wide && styles.wide] : [styles.sheet, { paddingBottom: insets.bottom + 24 }]}>
+                <View style={desktop ? [styles.panel, wide && styles.wide] : [styles.sheet, { paddingBottom: insets.bottom + 24 }]} {...pageEnter("rise")}>
                     {children}
                 </View>
             </ScrollView>

@@ -36,14 +36,14 @@ App mobile e web para encontrar estabelecimentos próximos e agendar serviços. 
 src/
 ├── app/                 rotas do Expo Router: cada arquivo só aponta para a sua página
 ├── components/          Atomic Design
-│   ├── atoms/           Txt, Button, IconButton, IconTile, Chip, Divider, Skeleton, Pin...
+│   ├── atoms/           Txt, Touch, Appear, Button, IconButton, IconTile, Chip, Divider, Skeleton, Pin...
 │   ├── molecules/       InputGroup, EstablishmentCard, ServiceItem, DayHours, Dialog, Notice...
 │   ├── organisms/       LoginForm, PlaceForm, LocationPicker, EstablishmentList, Booking, Map, AppHeader...
 │   ├── templates/       EntryLayout, MapLayout, PanelLayout, AgendaLayout
 │   └── pages/           HomePage, SearchPage, SchedulePage, PlacesPage, PlacePage...
 ├── services/            chamadas à API, sessão, login e os dados de cada assunto
 ├── hooks/               useQuery, useSubmit, useLocation, useLeaveGuard, useDesktop
-├── utils/               formatos, datas, validação, formulário de locais e avisos
+├── utils/               formatos, datas, validação, formulário de locais, movimento e avisos
 ├── theme.ts             cores, tipografia, sombras e assets
 └── types.ts             tipos (DTOs)
 assets/nextserv/         logo, ícones, splash e imagens do app
@@ -60,6 +60,8 @@ Cada camada só importa das que estão abaixo dela:
 | `pages` | Liga os dados e a navegação ao template | todas |
 
 `hooks` e `utils` podem ser usados por qualquer camada; `services`, `hooks` e `utils` nunca importam componentes.
+
+**Movimento:** tempos e curva ficam em `utils/motion.ts`. Use `Touch` no lugar de `Pressable` (transição ao tocar e passar o mouse), `Appear` para o que surge em uma tela já aberta e `pageEnter` nos templates, para a entrada da tela na web; no aparelho, quem anima as telas é o navegador nativo. Todos respeitam a opção de reduzir movimento do sistema.
 
 Use o alias `@/` nos imports, por exemplo `@/components/atoms/Button`.
 

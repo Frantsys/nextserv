@@ -1,10 +1,12 @@
 import { Button } from "@/components/atoms/Button";
+import { Skeleton } from "@/components/atoms/Skeleton";
+import { Touch } from "@/components/atoms/Touch";
 import { Txt } from "@/components/atoms/Txt";
 import { formatTimeRange } from "@/utils/format";
 import { colors } from "@/theme";
 import { Schedule } from "@/types";
 import { CircleCheck, Clock, MapPin, Star } from "lucide-react-native";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 type ScheduleItemProps = {
     schedule: Schedule
@@ -26,7 +28,7 @@ export function ScheduleItem({ schedule, onOpen, onCancel, onRate }: ScheduleIte
     return (
         <View style={styles.card}>
             <View style={[styles.bar, { backgroundColor: status.bar }]} />
-            <Pressable
+            <Touch
                 onPress={onOpen}
                 accessibilityRole="button"
                 accessibilityLabel={`${service.name} em ${establishment.displayName}, ${formatTimeRange(schedule)}, ${status.label}`}
@@ -46,7 +48,7 @@ export function ScheduleItem({ schedule, onOpen, onCancel, onRate }: ScheduleIte
                         {establishment.displayName}
                     </Txt>
                 </View>
-            </Pressable>
+            </Touch>
             {cancelable && (
                 <Button
                     variant="destructiveText"
@@ -74,9 +76,9 @@ export function ScheduleItemSkeleton() {
     return (
         <View style={[styles.card, styles.skeleton]}>
             <View style={[styles.bar, styles.block]} />
-            <View style={[styles.block, { width: 96, height: 12 }]} />
-            <View style={[styles.block, { width: "60%", height: 16 }]} />
-            <View style={[styles.block, { width: "45%", height: 12 }]} />
+            <Skeleton width={96} height={12} />
+            <Skeleton width="60%" height={16} />
+            <Skeleton width="45%" height={12} />
         </View>
     );
 }
@@ -142,7 +144,6 @@ const styles = StyleSheet.create({
         paddingLeft: 19,
     },
     block: {
-        borderRadius: 4,
         backgroundColor: colors.selected["DEFAULT"],
     },
 });

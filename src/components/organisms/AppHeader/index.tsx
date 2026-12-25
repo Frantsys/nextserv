@@ -1,12 +1,13 @@
+import { Appear } from "@/components/atoms/Appear";
 import { Button } from "@/components/atoms/Button";
 import { Logo } from "@/components/atoms/Logo";
+import { Touch } from "@/components/atoms/Touch";
 import { Txt } from "@/components/atoms/Txt";
 import { useSignedIn } from "@/services/session";
 import { colors } from "@/theme";
 import { usePathname, useRouter } from "expo-router";
 import { CalendarDays, House, Search } from "lucide-react-native";
-import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 const ITEMS = [
     { path: "home", href: "/(tabs)/home", label: "Início", icon: House, main: false },
@@ -17,17 +18,15 @@ const ITEMS = [
 type NavItemProps = { item: typeof ITEMS[number]; active: boolean; onPress: () => void };
 
 function NavItem({ item: { label, icon: Icon, main }, active, onPress }: NavItemProps) {
-    const [hovered, setHovered] = useState(false);
     const color = main ? colors.white["DEFAULT"] : active ? colors.primary["DEFAULT"] : colors.foreground["DEFAULT"];
     return (
-        <Pressable
+        <Touch
+            pressedScale={0.97}
             onPress={onPress}
-            onHoverIn={() => setHovered(true)}
-            onHoverOut={() => setHovered(false)}
             accessibilityRole="link"
             accessibilityState={{ selected: active }}
             aria-current={active ? "page" : undefined}
-            style={[
+            style={({ hovered }) => [
                 styles.item,
                 hovered && { backgroundColor: colors.page["DEFAULT"] },
                 main && { backgroundColor: hovered ? colors.badge_foreground["DEFAULT"] : colors.primary["DEFAULT"] },
@@ -36,9 +35,9 @@ function NavItem({ item: { label, icon: Icon, main }, active, onPress }: NavItem
             <Icon size={20} color={color} />
             <View>
                 <Txt variant={active ? "h3" : "button"} color={color} style={styles.label}>{label}</Txt>
-                {active && <View style={[styles.bar, { backgroundColor: color }]} />}
+                {active && <Appear from="line" style={[styles.bar, { backgroundColor: color }]} />}
             </View>
-        </Pressable>
+        </Touch>
     );
 }
 

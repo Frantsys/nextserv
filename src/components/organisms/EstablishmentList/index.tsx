@@ -1,11 +1,13 @@
 import { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
+import { Appear } from "@/components/atoms/Appear";
 import { Button } from "@/components/atoms/Button";
 import { EstablishmentCard, EstablishmentCardSkeletons } from "@/components/molecules/EstablishmentCard";
 import { LoadError } from "@/components/molecules/LoadError";
 import { useEstablishments } from "@/services/establishments";
 import { useFavoriteIds } from "@/services/favorites";
+import { stagger } from "@/utils/motion";
 
 type EstablishmentListProps = {
     search: ReturnType<typeof useEstablishments>
@@ -27,14 +29,15 @@ export function EstablishmentList({ search, empty, onHover, level }: Establishme
             {items?.length === 0 && !error && empty}
             {!!items?.length && (
                 <View style={styles.list}>
-                    {items.map((item) => (
-                        <EstablishmentCard
-                            key={item.id}
-                            item={item}
-                            favorite={favorites.includes(item.id)}
-                            onOpen={() => router.push({ pathname: "/establishment/[id]", params: { id: item.id } })}
-                            onHoverChange={(hovered) => onHover(hovered ? item.id : null)}
-                        />
+                    {items.map((item, index) => (
+                        <Appear key={item.id} delay={stagger(index)}>
+                            <EstablishmentCard
+                                item={item}
+                                favorite={favorites.includes(item.id)}
+                                onOpen={() => router.push({ pathname: "/establishment/[id]", params: { id: item.id } })}
+                                onHoverChange={(hovered) => onHover(hovered ? item.id : null)}
+                            />
+                        </Appear>
                     ))}
                 </View>
             )}

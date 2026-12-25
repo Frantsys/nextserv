@@ -2,6 +2,7 @@ import { IconButton } from "@/components/atoms/IconButton";
 import { Logo } from "@/components/atoms/Logo";
 import { Txt } from "@/components/atoms/Txt";
 import { assets, colors, constants } from "@/theme";
+import { pageEnter } from "@/utils/motion";
 import { useDesktop } from "@/hooks/useDesktop";
 import { Image } from "expo-image";
 import { ChevronLeft } from "lucide-react-native";
@@ -40,7 +41,7 @@ export function EntryLayout({ title, subtitle, onBack, compact = false, children
                     <Logo variant="row" />
                 </View>
             )}
-            <View style={desktop ? styles.panel : styles.sheet}>
+            <View style={desktop ? styles.panel : styles.sheet} {...pageEnter(desktop ? "side" : "rise")}>
                 <ScrollView
                     keyboardShouldPersistTaps="handled"
                     contentContainerStyle={desktop ? styles.panelContent : [styles.sheetContent, { paddingBottom: insets.bottom + 24 }]}

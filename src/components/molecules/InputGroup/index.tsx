@@ -1,9 +1,12 @@
+import { Appear } from "@/components/atoms/Appear";
 import { IconButton } from "@/components/atoms/IconButton";
 import { Txt } from "@/components/atoms/Txt";
 import { colors, shadows, typography } from "@/theme";
+import { smooth } from "@/utils/motion";
 import { useState } from "react"
 import { StyleSheet, TextInput, TextInputProps, View } from "react-native";
 import { CircleAlert, Eye, EyeOff, LucideIcon, X } from "lucide-react-native";
+import Animated from "react-native-reanimated";
 
 type InputGroupProps = Omit<TextInputProps, "style"> & {
     label: string
@@ -41,10 +44,11 @@ export function InputGroup({
     return (
         <View style={styles.field}>
             {!hideLabel && <Txt variant="label">{label}</Txt>}
-            <View
+            <Animated.View
                 onPointerEnter={() => setHovered(true)}
                 onPointerLeave={() => setHovered(false)}
                 style={[
+                    smooth,
                     styles.box,
                     floating && styles.floating,
                     hovered && styles.hovered,
@@ -73,12 +77,14 @@ export function InputGroup({
                     />
                 )}
                 {onClear && !!rest.value && <IconButton variant="plain" icon={X} label={clearLabel} onPress={onClear} />}
-            </View>
+            </Animated.View>
             {error && showError ? (
-                <View style={styles.message} accessibilityRole="alert">
-                    <CircleAlert size={16} color={colors.destructive["DEFAULT"]} style={styles.messageIcon} />
-                    <Txt variant="bodySm" color={colors.destructive["DEFAULT"]} style={styles.messageText}>{error}</Txt>
-                </View>
+                <Appear>
+                    <View style={styles.message} accessibilityRole="alert">
+                        <CircleAlert size={16} color={colors.destructive["DEFAULT"]} style={styles.messageIcon} />
+                        <Txt variant="bodySm" color={colors.destructive["DEFAULT"]} style={styles.messageText}>{error}</Txt>
+                    </View>
+                </Appear>
             ) : help ? (
                 <Txt variant="bodySm" color={colors.subtle_foreground["DEFAULT"]}>{help}</Txt>
             ) : null}

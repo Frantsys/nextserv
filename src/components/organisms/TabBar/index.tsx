@@ -1,8 +1,10 @@
+import { Appear } from "@/components/atoms/Appear";
+import { Touch } from "@/components/atoms/Touch";
 import { Txt } from "@/components/atoms/Txt";
 import { colors, shadows } from "@/theme";
 import { useDesktop } from "@/hooks/useDesktop";
 import { BottomTabBarProps } from "expo-router/build/react-navigation/bottom-tabs";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type Props = Pick<BottomTabBarProps, "state" | "descriptors" | "navigation">;
@@ -41,7 +43,8 @@ export function TabBar({ state, descriptors, navigation }: Props) {
                             : colors.subtle_foreground["DEFAULT"];
 
                     return (
-                        <Pressable
+                        <Touch
+                            pressedScale={0.92}
                             key={route.key}
                             onPress={onPress}
                             accessibilityRole="tab"
@@ -54,10 +57,10 @@ export function TabBar({ state, descriptors, navigation }: Props) {
                                 pressed && styles.pressed,
                             ]}
                         >
-                            {isFocused && <View style={[styles.dot, { backgroundColor: color, top: isCenter ? 8 : 1 }]} />}
+                            {isFocused && <Appear from="pop" style={[styles.dot, { backgroundColor: color, top: isCenter ? 8 : 1 }]} />}
                             {options.tabBarIcon?.({ focused: isFocused, color, size: 24 })}
                             <Txt variant="micro" color={color}>{options.title}</Txt>
-                        </Pressable>
+                        </Touch>
                     );
                 })}
             </View>

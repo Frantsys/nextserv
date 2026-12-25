@@ -2,12 +2,14 @@ import { useEffect } from "react";
 import { Stack } from "expo-router";
 import * as SplashScreen from 'expo-splash-screen';
 import Toast from 'react-native-toast-message';
-import { View, ActivityIndicator, Text, StyleSheet } from "react-native";
+import { View, ActivityIndicator, Easing, Text, StyleSheet } from "react-native";
+import { useReducedMotion } from "react-native-reanimated";
 // cedo, para a trava de saída ouvir o navegador antes do Expo Router
 import "@/hooks/useLeaveGuard";
 import { toastConfig } from "@/components/molecules/ToastCard";
 import { loadSession, useSessionLoaded } from "@/services/session";
 import { colors, fonts } from "@/theme";
+import { duration, EASE_OUT } from "@/utils/motion";
 import { useDesktop } from "@/hooks/useDesktop";
 
 import {
@@ -25,8 +27,11 @@ import {
 
 SplashScreen.preventAutoHideAsync();
 
+const easing = Easing.bezier(...EASE_OUT);
+
 export default function RootLayout() {
   const desktop = useDesktop();
+  const reduced = useReducedMotion();
   const sessionLoaded = useSessionLoaded();
 
   const [fontsLoaded, error] = useFonts({
@@ -58,12 +63,13 @@ export default function RootLayout() {
 
   return (
     <>
-    <Stack>
+    <Stack screenOptions={{ animation: "slide_from_right" }}>
       <Stack.Screen 
         name="index" 
         options={{ 
           title: "NextServ",
           presentation: 'modal', 
+          animation: 'fade',
           headerShown: false 
         }} 
       />
@@ -73,6 +79,7 @@ export default function RootLayout() {
         options={{ 
           title: "Login",
           presentation: 'pageSheet', 
+          animation: 'slide_from_bottom',
           headerShown: false 
         }} 
       />
@@ -82,6 +89,7 @@ export default function RootLayout() {
         options={{ 
           title: "Cadastrar",
           presentation: 'pageSheet', 
+          animation: 'slide_from_bottom',
           headerShown: false 
         }} 
       />
@@ -91,6 +99,7 @@ export default function RootLayout() {
         options={{
           title: "Criar nova senha",
           presentation: 'pageSheet',
+          animation: 'slide_from_bottom',
           headerShown: false
         }}
       />
@@ -122,7 +131,7 @@ export default function RootLayout() {
 
       <Stack.Screen
         name="(tabs)"
-        options={{ headerShown: false }}
+        options={{ animation: "fade", headerShown: false }}
       />
 
       <Stack.Screen
@@ -131,7 +140,16 @@ export default function RootLayout() {
       />
     </Stack>
     {/* desktop: sob o cabeçalho; mobile: acima da navegação inferior */}
-    <Toast config={toastConfig} position={desktop ? "top" : "bottom"} topOffset={88} bottomOffset={168} />
+    <Toast
+      config={toastConfig}
+      position={desktop ? "top" : "bottom"}
+      topOffset={88}
+      bottomOffset={168}
+      animationConfig={{
+        enter: { type: "timing", duration: reduced ? 0 : duration.enter, easing },
+        exit: { type: "timing", duration: reduced ? 0 : duration.exit, easing: Easing.in(Easing.quad) },
+      }}
+    />
     </>
   );
 }

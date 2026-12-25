@@ -1,12 +1,16 @@
+import { Appear } from "@/components/atoms/Appear";
 import { IconButton } from "@/components/atoms/IconButton";
+import { Touch } from "@/components/atoms/Touch";
 import { Txt } from "@/components/atoms/Txt";
 import { formatDay } from "@/utils/format";
 import { MONTHS, WEEK_SHORT, toDay } from "@/utils/dates";
 import { colors } from "@/theme";
+import { smooth } from "@/utils/motion";
 import { useDesktop } from "@/hooks/useDesktop";
 import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 
 const DAYS_PER_WEEK = 7;
 
@@ -29,7 +33,13 @@ export function Calendar({ selected, onSelect, countOn }: CalendarProps) {
         }),
     );
     const today = toDay(new Date());
-    const changeMonth = (delta: number) => onSelect(toDay(new Date(year, month - 1 + delta, 1)));
+    // de que lado o mês chega; nulo até a pessoa trocar de mês
+    const [side, setSide] = useState<"left" | "right" | null>(null);
+
+    function changeMonth(delta: number) {
+        setSide(delta > 0 ? "right" : "left");
+        onSelect(toDay(new Date(year, month - 1 + delta, 1)));
+    }
 
     return (
         <View>
@@ -45,7 +55,7 @@ export function Calendar({ selected, onSelect, countOn }: CalendarProps) {
                     <Txt key={label} variant="label" color={colors.subtle_foreground["DEFAULT"]} style={styles.weekday}>{label}</Txt>
                 ))}
             </View>
-            <View style={desktop && styles.weeksDesktop}>
+            <Appear key={`${year}-${month}`} from={side ?? undefined} play={side !== null} style={desktop && styles.weeksDesktop}>
                 {weeks.map((week, i) => (
                     <View key={i} style={styles.row}>
                         {week.map((day, j) => (
@@ -63,7 +73,7 @@ export function Calendar({ selected, onSelect, countOn }: CalendarProps) {
                         ))}
                     </View>
                 ))}
-            </View>
+            </Appear>
         </View>
     );
 }
@@ -71,13 +81,11 @@ export function Calendar({ selected, onSelect, countOn }: CalendarProps) {
 type DayCellProps = { day: string; selected: boolean; today: boolean; count: number; onPress: () => void };
 
 function DayCell({ day, selected, today, count, onPress }: DayCellProps) {
-    const [hovered, setHovered] = useState(false);
     const color = selected ? colors.white["DEFAULT"] : colors.foreground["DEFAULT"];
     return (
-        <Pressable
+        <Touch
+            pressedScale={0.92}
             onPress={onPress}
-            onHoverIn={() => setHovered(true)}
-            onHoverOut={() => setHovered(false)}
             accessibilityRole="button"
             accessibilityState={{ selected }}
             aria-pressed={selected}
@@ -88,13 +96,15 @@ function DayCell({ day, selected, today, count, onPress }: DayCellProps) {
             ].filter(Boolean).join(", ")}
             style={[styles.cell, today && styles.today]}
         >
-            <View style={[styles.fill, hovered && styles.hovered, selected && styles.selected, today && styles.fillToday]}>
-                <Txt variant={selected || today ? "h3" : "body"} color={color} style={styles.date}>{Number(day.slice(-2))}</Txt>
-                {count > 0 && (
-                    <View style={[styles.dot, { backgroundColor: selected ? colors.white["DEFAULT"] : colors.primary["DEFAULT"] }]} />
-                )}
-            </View>
-        </Pressable>
+            {({ hovered }) => (
+                <Animated.View style={[smooth, styles.fill, hovered && styles.hovered, selected && styles.selected, today && styles.fillToday]}>
+                    <Txt variant={selected || today ? "h3" : "body"} color={color} style={styles.date}>{Number(day.slice(-2))}</Txt>
+                    {count > 0 && (
+                        <View style={[styles.dot, { backgroundColor: selected ? colors.white["DEFAULT"] : colors.primary["DEFAULT"] }]} />
+                    )}
+                </Animated.View>
+            )}
+        </Touch>
     );
 }
 

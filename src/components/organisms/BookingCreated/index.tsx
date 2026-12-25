@@ -1,9 +1,11 @@
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { CalendarDays, CircleCheck, Clock, MapPin } from "lucide-react-native";
+import { CalendarDays, Clock, MapPin } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Appear } from "@/components/atoms/Appear";
 import { Button } from "@/components/atoms/Button";
 import { Divider } from "@/components/atoms/Divider";
+import { SuccessCheck } from "@/components/atoms/SuccessCheck";
 import { Txt } from "@/components/atoms/Txt";
 import { useDesktop } from "@/hooks/useDesktop";
 import { colors, shadows } from "@/theme";
@@ -32,10 +34,10 @@ export function BookingCreated({ schedule, item }: { schedule: Schedule; item: E
             ]}
         >
             <View style={styles.createdHeader} accessibilityLiveRegion="polite">
-                <CircleCheck size={64} strokeWidth={1.25} color={colors.green_accent["DEFAULT"]} />
+                <SuccessCheck />
                 <Txt variant={desktop ? "h2" : "h1"} level={desktop ? 2 : 1}>Agendamento criado</Txt>
             </View>
-            <View style={styles.receipt}>
+            <Appear delay={280} style={styles.receipt}>
                 <View>
                     <Txt variant="h3">{schedule.service.name}</Txt>
                     <Txt variant="bodySm" color={subtle}>{item.displayName}</Txt>
@@ -49,7 +51,7 @@ export function BookingCreated({ schedule, item }: { schedule: Schedule; item: E
                 ))}
                 <Divider />
                 <Txt variant="h3">{formatPrice(schedule.service.price)}</Txt>
-            </View>
+            </Appear>
             <View style={[styles.createdActions, !desktop && styles.bottom]}>
                 <Button
                     label="Ver na agenda"

@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { Redirect, useRouter } from "expo-router";
 import { Store } from "lucide-react-native";
+import { Appear } from "@/components/atoms/Appear";
 import { Button } from "@/components/atoms/Button";
 import { EmptyState } from "@/components/molecules/EmptyState";
 import { EstablishmentCardSkeletons } from "@/components/molecules/EstablishmentCard";
@@ -9,6 +10,7 @@ import { PlaceItem } from "@/components/molecules/PlaceItem";
 import { PanelLayout } from "@/components/templates/PanelLayout";
 import { usePlaces } from "@/services/places";
 import { useSessionLoaded, useSignedIn } from "@/services/session";
+import { stagger } from "@/utils/motion";
 
 /** Os locais que a pessoa cadastrou. */
 export function PlacesPage() {
@@ -36,13 +38,14 @@ export function PlacesPage() {
                 <>
                     <Button label="Cadastrar local" onPress={create} />
                     <View style={styles.list}>
-                        {places.map((place) => (
-                            <PlaceItem
-                                key={place.id}
-                                place={place}
-                                onOpen={() => router.push({ pathname: "/establishment/[id]", params: { id: place.id } })}
-                                onEdit={() => router.push({ pathname: "/places/[id]", params: { id: place.id } })}
-                            />
+                        {places.map((place, index) => (
+                            <Appear key={place.id} delay={stagger(index)}>
+                                <PlaceItem
+                                    place={place}
+                                    onOpen={() => router.push({ pathname: "/establishment/[id]", params: { id: place.id } })}
+                                    onEdit={() => router.push({ pathname: "/places/[id]", params: { id: place.id } })}
+                                />
+                            </Appear>
                         ))}
                     </View>
                 </>

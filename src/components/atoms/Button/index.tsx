@@ -1,7 +1,8 @@
+import { Touch } from "@/components/atoms/Touch";
 import { Txt } from "@/components/atoms/Txt";
 import { colors } from "@/theme";
-import { ReactNode, useState } from "react";
-import { Pressable, StyleProp, StyleSheet, ViewStyle } from "react-native";
+import { ReactNode } from "react";
+import { StyleProp, StyleSheet, ViewStyle } from "react-native";
 
 export type ButtonVariant =
     | "primary" | "outline" | "text" | "destructive" | "destructiveText"
@@ -50,30 +51,27 @@ export function Button({
     style,
     accessibilityLabel
 }: ButtonProps) {
-    const [hovered, setHovered] = useState(false);
     const look = LOOKS[variant];
 
     return (
-        <Pressable
+        <Touch
+            pressedScale={0.97}
             onPress={onPress}
-            onHoverIn={() => setHovered(true)}
-            onHoverOut={() => setHovered(false)}
             disabled={disabled}
             accessibilityRole="button"
             accessibilityLabel={accessibilityLabel}
             accessibilityState={{ disabled }}
-            style={({ pressed }) => [
+            style={({ hovered, pressed }) => [
                 styles.button,
                 {
                     backgroundColor: pressed ? look.pressed : hovered ? look.hover : look.background,
                     borderColor: look.border ?? none,
                 },
-                pressed && styles.pressed,
                 disabled && styles.disabled,
                 style,
             ]}
         >
-            {({ pressed }) => {
+            {({ hovered, pressed }) => {
                 const active = hovered || pressed;
                 const underline = variant === "onBlueText" || (active && UNDERLINED_ON_HOVER.includes(variant));
                 return (
@@ -90,7 +88,7 @@ export function Button({
                     </>
                 );
             }}
-        </Pressable>
+        </Touch>
     )
 }
 
@@ -104,9 +102,6 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
         gap: 8,
-    },
-    pressed: {
-        transform: [{ scale: 0.98 }],
     },
     disabled: {
         backgroundColor: colors.selected["DEFAULT"],

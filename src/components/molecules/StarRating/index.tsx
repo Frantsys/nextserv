@@ -1,7 +1,9 @@
 import { colors } from "@/theme";
+import { smooth } from "@/utils/motion";
 import { Star } from "lucide-react-native";
 import { useRef } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
+import Animated, { useReducedMotion } from "react-native-reanimated";
 
 const STARS = [1, 2, 3, 4, 5];
 const STEPS: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, " ": 0 };
@@ -13,6 +15,7 @@ type StarRatingProps = {
 }
 
 export function StarRating({ value, onChange }: StarRatingProps) {
+    const reduced = useReducedMotion();
     const refs = useRef<Record<number, View | null>>({});
 
     // na web, como nos botões de opção do navegador: um Tab só, e as setas já escolhem
@@ -45,11 +48,14 @@ export function StarRating({ value, onChange }: StarRatingProps) {
                             onKeyDown: (event: { key: string; preventDefault: () => void }) => onKeyDown(star, event),
                         })}
                     >
-                        <Star
-                            size={32}
-                            color={filled ? colors.rating["DEFAULT"] : colors.border["DEFAULT"]}
-                            fill={filled ? colors.rating["DEFAULT"] : "none"}
-                        />
+                        {/* enchem da esquerda para a direita */}
+                        <Animated.View style={[smooth, { transitionDelay: filled ? star * 30 : 0, transform: [{ scale: filled || reduced ? 1 : 0.88 }] }]}>
+                            <Star
+                                size={32}
+                                color={filled ? colors.rating["DEFAULT"] : colors.border["DEFAULT"]}
+                                fill={filled ? colors.rating["DEFAULT"] : "none"}
+                            />
+                        </Animated.View>
                     </Pressable>
                 );
             })}

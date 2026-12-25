@@ -1,6 +1,7 @@
 import { Txt } from "@/components/atoms/Txt";
 import { useDesktop } from "@/hooks/useDesktop";
 import { colors, shadows } from "@/theme";
+import { pageEnter } from "@/utils/motion";
 import { ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -14,7 +15,7 @@ export function AgendaLayout({ title, calendar, children }: { title: string; cal
     return desktop ? (
         <ScrollView style={styles.screen} contentContainerStyle={styles.desktop}>
             {heading}
-            <View style={styles.panels}>
+            <View style={styles.panels} {...pageEnter("rise")}>
                 <View style={[styles.panel, styles.calendarPanel]}>{calendar}</View>
                 <View style={[styles.panel, styles.dayPanel]}>{children}</View>
             </View>
@@ -25,7 +26,7 @@ export function AgendaLayout({ title, calendar, children }: { title: string; cal
                 {heading}
                 {calendar}
             </View>
-            <View style={[styles.sheet, { paddingBottom: insets.bottom + 120 }]}>{children}</View>
+            <View style={[styles.sheet, { paddingBottom: insets.bottom + 120 }]} {...pageEnter("rise")}>{children}</View>
         </ScrollView>
     );
 }

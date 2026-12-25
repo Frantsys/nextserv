@@ -7,6 +7,7 @@ import { Button } from "@/components/atoms/Button";
 import { Chip } from "@/components/atoms/Chip";
 import { IconButton } from "@/components/atoms/IconButton";
 import { IconTile } from "@/components/atoms/IconTile";
+import { Skeleton } from "@/components/atoms/Skeleton";
 import { Txt } from "@/components/atoms/Txt";
 import { LoadError } from "@/components/molecules/LoadError";
 import { Notice } from "@/components/molecules/Notice";
@@ -138,7 +139,7 @@ export function Booking({ item, service, initialDay, initialTime, onClose }: Boo
                                         <Txt variant="h3" color={color}>{Number(day.slice(-2))}</Txt>
                                     </Chip>
                                 );
-                            }) : Array.from({ length: DAYS }, (_, i) => <View key={i} style={[styles.day, styles.skeleton]} />)}
+                            }) : Array.from({ length: DAYS }, (_, i) => <View key={i} style={styles.day}><Skeleton width="100%" height="100%" radius={12} /></View>)}
                         </View>
                     </View>
                 )}
@@ -154,7 +155,7 @@ export function Booking({ item, service, initialDay, initialTime, onClose }: Boo
                             <View style={styles.times} accessible accessibilityLabel="Carregando horários" role="status">
                                 {Array.from({ length: shown?.times.length ?? USUAL_TIMES }, (_, i) => (
                                     <View key={i} style={slot}>
-                                        <View style={[styles.time, styles.skeleton]} />
+                                        <Skeleton width="100%" height={48} radius={12} />
                                     </View>
                                 ))}
                             </View>
@@ -269,10 +270,6 @@ const styles = StyleSheet.create({
     },
     time: {
         height: 48,
-    },
-    skeleton: {
-        borderRadius: 12,
-        backgroundColor: colors.selected["DEFAULT"],
     },
     struck: {
         textDecorationLine: "line-through",

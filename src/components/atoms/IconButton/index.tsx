@@ -1,7 +1,9 @@
+import { Appear } from "@/components/atoms/Appear";
+import { Touch } from "@/components/atoms/Touch";
 import { colors, shadows } from "@/theme";
 import { LucideIcon } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, StyleSheet } from "react-native";
+import { StyleSheet } from "react-native";
 
 type IconButtonProps = {
     icon: LucideIcon
@@ -14,16 +16,19 @@ type IconButtonProps = {
 }
 
 export function IconButton({ icon: Icon, label, onPress, variant = "outline", color = colors.foreground["DEFAULT"], filled = false }: IconButtonProps) {
-    const [hovered, setHovered] = useState(false);
+    // o ícone salta quando a pessoa o preenche, e não quando a tela abre com ele cheio
+    const [used, setUsed] = useState(false);
     const onBlue = variant === "onBlue";
     return (
-        <Pressable
-            onPress={onPress}
-            onHoverIn={() => setHovered(true)}
-            onHoverOut={() => setHovered(false)}
+        <Touch
+            pressedScale={0.9}
+            onPress={() => {
+                setUsed(true);
+                onPress();
+            }}
             accessibilityRole="button"
             accessibilityLabel={label}
-            style={({ pressed }) => [
+            style={({ hovered, pressed }) => [
                 styles.button,
                 (variant === "outline" || variant === "floating") && styles.outline,
                 variant === "floating" && styles.floating,
@@ -31,8 +36,10 @@ export function IconButton({ icon: Icon, label, onPress, variant = "outline", co
                 pressed && { backgroundColor: onBlue ? colors.badge["DEFAULT"] : colors.selected["DEFAULT"] },
             ]}
         >
-            <Icon size={20} color={color} fill={filled ? color : "none"} />
-        </Pressable>
+            <Appear from="pop" play={used && filled}>
+                <Icon size={20} color={color} fill={filled ? color : "none"} />
+            </Appear>
+        </Touch>
     );
 }
 

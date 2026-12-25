@@ -1,5 +1,7 @@
+import { Appear } from "@/components/atoms/Appear";
 import { Txt } from "@/components/atoms/Txt";
 import { colors, shadows } from "@/theme";
+import { pageEnter } from "@/utils/motion";
 import { StyleSheet, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
@@ -11,14 +13,17 @@ export function Pin({ label }: { label?: string }) {
     return (
         <View style={styles.pin}>
             {label && (
-                <View style={styles.label}>
+                <Appear style={styles.label}>
                     <Txt variant="label" numberOfLines={1}>{label}</Txt>
-                </View>
+                </Appear>
             )}
-            <Svg width={size} height={size} viewBox="0 0 32 32">
-                <Path d={SHAPE} fill={colors.primary["DEFAULT"]} stroke={colors.white["DEFAULT"]} strokeWidth={2} />
-                <Circle cx={16} cy={12.7} r={5} fill={colors.white["DEFAULT"]} />
-            </Svg>
+            {/* a chave refaz a entrada quando o pino cresce */}
+            <View key={size} {...pageEnter("pin")}>
+                <Svg width={size} height={size} viewBox="0 0 32 32">
+                    <Path d={SHAPE} fill={colors.primary["DEFAULT"]} stroke={colors.white["DEFAULT"]} strokeWidth={2} />
+                    <Circle cx={16} cy={12.7} r={5} fill={colors.white["DEFAULT"]} />
+                </Svg>
+            </View>
         </View>
     );
 }

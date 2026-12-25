@@ -1,3 +1,4 @@
+import { Appear } from "@/components/atoms/Appear";
 import { IconButton } from "@/components/atoms/IconButton";
 import { Txt } from "@/components/atoms/Txt";
 import { colors, shadows } from "@/theme";
@@ -13,13 +14,15 @@ const ICONS: Record<ToastType, { icon: LucideIcon; color: string }> = {
     info: { icon: Info, color: colors.badge_foreground["DEFAULT"] },
 };
 
-function ToastCard({ type, text1 }: ToastConfigParams<unknown>) {
+function ToastCard({ type, text1, isVisible }: ToastConfigParams<unknown>) {
     const desktop = useDesktop();
     const { icon: Icon, color } = ICONS[type as ToastType];
     return (
         <View style={[styles.wrapper, desktop && styles.desktop]}>
             <View style={styles.card} accessibilityRole="alert" accessibilityLiveRegion="polite">
-                <Icon size={24} color={color} />
+                <Appear from="pop" delay={120} play={isVisible}>
+                    <Icon size={24} color={color} />
+                </Appear>
                 <Txt style={styles.text}>{text1}</Txt>
                 <IconButton variant="plain" icon={X} label="Fechar" onPress={() => Toast.hide()} />
             </View>

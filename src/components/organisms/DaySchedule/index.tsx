@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useRouter } from "expo-router";
 import { CalendarX } from "lucide-react-native";
+import { Appear } from "@/components/atoms/Appear";
 import { Txt } from "@/components/atoms/Txt";
 import { Dialog } from "@/components/molecules/Dialog";
 import { EmptyState } from "@/components/molecules/EmptyState";
@@ -13,10 +15,13 @@ import { cancelSchedule, rateSchedule, useSchedules } from "@/services/schedules
 import { colors } from "@/theme";
 import { Schedule } from "@/types";
 import { formatDay, formatTime, formatTimeRange } from "@/utils/format";
+import { duration, stagger } from "@/utils/motion";
 import { showToast } from "@/utils/toast";
 
 const describe = (schedule: Schedule) =>
     `${schedule.service.name}, ${schedule.establishment.displayName}. ${formatDay(schedule.day)}, ${formatTimeRange(schedule)}.`;
+
+const fadeOut = { transitionProperty: "opacity", transitionDuration: duration.exit } as const;
 
 type DayScheduleProps = {
     day: string
@@ -28,6 +33,8 @@ type DayScheduleProps = {
 export function DaySchedule({ day, agenda: { data, error, refreshing, retry, change } }: DayScheduleProps) {
     const router = useRouter();
     const [toCancel, setToCancel] = useState<Schedule | null>(null);
+    // o item cancelado some antes de sair da lista
+    const [leaving, setLeaving] = useState<string | null>(null);
     // 0 enquanto nenhuma estrela foi escolhida
     const [toRate, setToRate] = useState<{ schedule: Schedule; stars: number } | null>(null);
 
@@ -50,6 +57,8 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
             // 404: já foi cancelado, talvez em outro aparelho
             if (status !== 404) return showToast("error", "Não foi possível cancelar");
         }
+        setLeaving(id);
+        await new Promise((resolve) => setTimeout(resolve, duration.exit));
         change((current) => current.filter((schedule) => schedule.id !== id));
         showToast("success", "Agendamento cancelado");
     }
@@ -96,14 +105,17 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
                     action={{ label: "Buscar serviços", onPress: () => router.navigate("/(tabs)/search") }}
                 />
             )}
-            {items.map((schedule) => (
-                <ScheduleItem
-                    key={schedule.id}
-                    schedule={schedule}
-                    onOpen={() => router.push({ pathname: "/establishment/[id]", params: { id: schedule.establishment.id } })}
-                    onCancel={() => setToCancel(schedule)}
-                    onRate={() => setToRate({ schedule, stars: schedule.stars ?? 0 })}
-                />
+            {items.map((schedule, index) => (
+                <Appear key={schedule.id} delay={stagger(index)} reflow>
+                    <Animated.View style={[fadeOut, schedule.id === leaving && styles.leaving]}>
+                        <ScheduleItem
+                            schedule={schedule}
+                            onOpen={() => router.push({ pathname: "/establishment/[id]", params: { id: schedule.establishment.id } })}
+                            onCancel={() => setToCancel(schedule)}
+                            onRate={() => setToRate({ schedule, stars: schedule.stars ?? 0 })}
+                        />
+                    </Animated.View>
+                </Appear>
             ))}
             <Dialog
                 visible={toCancel !== null}
@@ -133,6 +145,9 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
 }
 
 const styles = StyleSheet.create({
+    leaving: {
+        opacity: 0,
+    },
     skeletons: {
         gap: 12,
     },

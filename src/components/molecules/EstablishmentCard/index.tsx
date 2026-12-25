@@ -1,9 +1,9 @@
-import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Heart, MapPin, Star, Store } from "lucide-react-native";
 import { Badge } from "@/components/atoms/Badge";
 import { IconTile } from "@/components/atoms/IconTile";
 import { Skeleton } from "@/components/atoms/Skeleton";
+import { Touch } from "@/components/atoms/Touch";
 import { Txt } from "@/components/atoms/Txt";
 import { formatAddress, formatDistance, formatPrice, formatRating } from "@/utils/format";
 import { colors, shadows } from "@/theme";
@@ -20,20 +20,15 @@ type EstablishmentCardProps = {
 }
 
 export function EstablishmentCard({ item, favorite, onOpen, onHoverChange }: EstablishmentCardProps) {
-    const [hovered, setHovered] = useState(false);
     const price = item.services.length > 0 && formatPrice(Math.min(...item.services.map((service) => service.price)));
     const distance = item.proximity_meters !== null && formatDistance(item.proximity_meters);
 
-    function hover(value: boolean) {
-        setHovered(value);
-        onHoverChange?.(value);
-    }
-
     return (
-        <Pressable
+        <Touch
+            pressedScale={0.985}
             onPress={onOpen}
-            onHoverIn={() => hover(true)}
-            onHoverOut={() => hover(false)}
+            onHoverIn={() => onHoverChange?.(true)}
+            onHoverOut={() => onHoverChange?.(false)}
             accessibilityRole="button"
             accessibilityLabel={[
                 item.displayName,
@@ -44,7 +39,7 @@ export function EstablishmentCard({ item, favorite, onOpen, onHoverChange }: Est
                 formatAddress(item.address),
                 distance,
             ].filter(Boolean).join(", ")}
-            style={({ pressed }) => [styles.card, hovered && styles.hovered, pressed && styles.pressed]}
+            style={({ hovered, pressed }) => [styles.card, hovered && styles.hovered, pressed && styles.pressed]}
         >
             <View style={styles.row}>
                 <IconTile icon={Store} />
@@ -77,7 +72,7 @@ export function EstablishmentCard({ item, favorite, onOpen, onHoverChange }: Est
                     {item.tags.map((tag) => <Badge key={tag} tag={tag} />)}
                 </View>
             )}
-        </Pressable>
+        </Touch>
     );
 }
 

@@ -1,7 +1,9 @@
+import { Appear } from "@/components/atoms/Appear";
 import { IconButton } from "@/components/atoms/IconButton";
 import { Map } from "@/components/organisms/Map";
 import { CREDITS_HEIGHT, MapProps } from "@/components/organisms/Map/shared";
 import { colors, shadows } from "@/theme";
+import { pageEnter } from "@/utils/motion";
 import { useDesktop } from "@/hooks/useDesktop";
 import { Maximize2, Minimize2 } from "lucide-react-native";
 import { ReactNode, useState } from "react";
@@ -41,21 +43,22 @@ export function MapLayout({ mapHeight, controls, mapAction, children, aside, has
         return (
             <View style={styles.screen}>
                 <Map {...map} cover={{ top: 0, right: 0, bottom: 0, left }} />
-                {mapAction && <View style={[styles.mapAction, { top: GAP, left }]}>{mapAction}</View>}
+                {mapAction && <Appear style={[styles.mapAction, { top: GAP, left }]}>{mapAction}</Appear>}
                 <View style={styles.panels}>
-                    <View style={styles.panel}>
+                    {/* com o segundo painel, só ele se move: este já estava na tela */}
+                    <View style={styles.panel} {...(!aside && pageEnter("rise"))}>
                         <ScrollView style={styles.scroll} contentContainerStyle={styles.panelContent} keyboardShouldPersistTaps="handled">
                             {controls}
                             {children}
                         </ScrollView>
                     </View>
-                    {aside && <View style={styles.panel}>{aside}</View>}
+                    {aside && <View style={styles.panel} {...pageEnter("side")}>{aside}</View>}
                 </View>
             </View>
         );
     }
 
-    if (aside) return aside;
+    if (aside) return <View style={styles.fill} {...pageEnter("rise")}>{aside}</View>;
 
     const controlsTop = Math.max(insets.top, 47) + 12;
     const mapTop = controls ? controlsTop + CONTROLS_HEIGHT : insets.top;
@@ -75,9 +78,9 @@ export function MapLayout({ mapHeight, controls, mapAction, children, aside, has
                 </View>
             </View>
             {controls && <View style={[styles.controls, { top: controlsTop }]}>{controls}</View>}
-            {mapAction && <View style={[styles.mapAction, { top: mapTop + 12, left: 0 }]}>{mapAction}</View>}
+            {mapAction && <Appear style={[styles.mapAction, { top: mapTop + 12, left: 0 }]}>{mapAction}</Appear>}
             {/* escondida, e não removida, para a lista voltar no mesmo ponto */}
-            <View style={[styles.sheet, expanded && styles.hidden]}>
+            <View style={[styles.sheet, expanded && styles.hidden]} {...pageEnter("rise")}>
                 <ScrollView
                     contentContainerStyle={[styles.sheetContent, { paddingBottom: hasTabBar ? insets.bottom + 120 : insets.bottom + 24 }]}
                     keyboardShouldPersistTaps="handled"

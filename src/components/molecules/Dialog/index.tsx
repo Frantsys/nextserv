@@ -1,8 +1,9 @@
+import { Appear } from "@/components/atoms/Appear";
 import { Button, ButtonVariant } from "@/components/atoms/Button";
 import { Txt } from "@/components/atoms/Txt";
 import { colors } from "@/theme";
 import { useDesktop } from "@/hooks/useDesktop";
-import { ReactNode } from "react";
+import { memo, ReactNode } from "react";
 import { Modal, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -18,28 +19,37 @@ type DialogProps = {
     children?: ReactNode
 }
 
-export function Dialog({ visible, title, text, detail, onClose, actions, children }: DialogProps) {
-    const desktop = useDesktop();
-    const insets = useSafeAreaInsets();
+export function Dialog(props: DialogProps) {
     return (
-        <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-            <View style={[styles.backdrop, desktop && styles.centered]}>
-                <View
-                    accessibilityViewIsModal
-                    style={[styles.dialog, desktop ? styles.desktop : { paddingBottom: Math.max(insets.bottom, 24) }]}
-                >
-                    <Txt variant="h2" level={2}>{title}</Txt>
-                    <Txt>{text}</Txt>
-                    {detail && <Txt>{detail}</Txt>}
-                    {children}
-                    <View style={styles.actions}>
-                        {actions.map((action) => <Button key={action.label} {...action} />)}
-                    </View>
-                </View>
-            </View>
+        <Modal visible={props.visible} transparent animationType="fade" onRequestClose={props.onClose}>
+            <DialogContent {...props} />
         </Modal>
     );
 }
+
+/** Ao fechar, guarda o último conteúdo: quem usa costuma limpar o texto antes de o diálogo sumir. */
+const DialogContent = memo(function DialogContent({ title, text, detail, actions, children }: DialogProps) {
+    const desktop = useDesktop();
+    const insets = useSafeAreaInsets();
+    return (
+            <View style={[styles.backdrop, desktop && styles.centered]}>
+                <Appear from={desktop ? "small" : "sheet"}>
+                    <View
+                        accessibilityViewIsModal
+                        style={[styles.dialog, desktop ? styles.desktop : { paddingBottom: Math.max(insets.bottom, 24) }]}
+                    >
+                        <Txt variant="h2" level={2}>{title}</Txt>
+                        <Txt>{text}</Txt>
+                        {detail && <Txt>{detail}</Txt>}
+                        {children}
+                        <View style={styles.actions}>
+                            {actions.map((action) => <Button key={action.label} {...action} />)}
+                        </View>
+                    </View>
+                </Appear>
+            </View>
+    );
+}, (_, next) => !next.visible);
 
 const styles = StyleSheet.create({
     backdrop: {

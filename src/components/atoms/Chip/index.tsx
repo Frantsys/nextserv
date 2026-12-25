@@ -1,6 +1,7 @@
+import { Touch } from "@/components/atoms/Touch";
 import { colors } from "@/theme";
-import { ReactNode, useState } from "react";
-import { Pressable, StyleProp, StyleSheet, ViewStyle } from "react-native";
+import { ReactNode } from "react";
+import { StyleProp, StyleSheet, ViewStyle } from "react-native";
 
 type ChipProps = {
     children: ReactNode
@@ -12,19 +13,17 @@ type ChipProps = {
 }
 
 export function Chip({ children, selected, disabled = false, onPress, accessibilityLabel, style }: ChipProps) {
-    const [hovered, setHovered] = useState(false);
     return (
-        <Pressable
+        <Touch
+            pressedScale={0.95}
             onPress={onPress}
-            onHoverIn={() => setHovered(true)}
-            onHoverOut={() => setHovered(false)}
             disabled={disabled}
             accessibilityRole="button"
             accessibilityLabel={accessibilityLabel}
             accessibilityState={{ selected, disabled }}
             // na web, "selected" não vale para botão: quem usa leitor de tela ouve "pressionado"
             aria-pressed={selected}
-            style={[
+            style={({ hovered }) => [
                 styles.chip,
                 hovered && styles.hovered,
                 selected && styles.selected,
@@ -33,7 +32,7 @@ export function Chip({ children, selected, disabled = false, onPress, accessibil
             ]}
         >
             {children}
-        </Pressable>
+        </Touch>
     );
 }
 
