@@ -36,4 +36,16 @@ class DevSeedTests {
                 .containsExactly("barbearia 40 14", "clinica 60 100", "salao 60 350", "pet-shop 90 1200");
     }
 
+    @Test
+    void eachExampleHasItsOwnOpeningHoursAndRating() {
+        // Dias abertos, períodos na semana, média e avaliações; o CHECK do banco garante que a média bate com a soma
+        assertThat(jdbc.queryForList("""
+                SELECT concat_ws(' ', e.slug, count(DISTINCT h.day_of_week), count(*), e.rating, e.rating_count)
+                FROM establishments e JOIN opening_hours h ON h.establishment_id = e.id
+                GROUP BY e.id
+                ORDER BY e.id
+                """, String.class))
+                .containsExactly("barbearia 6 6 4.9 40", "clinica 5 10 4.7 30", "salao 5 5 4.6 50", "pet-shop 7 7 4.5 20");
+    }
+
 }

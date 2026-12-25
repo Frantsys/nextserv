@@ -63,6 +63,31 @@ class SchemaTests extends IntegrationTest {
     }
 
     @Test
+    void openingPeriodsEndAfterTheStartAndDoNotOverlap() {
+        jdbc.update("DELETE FROM opening_hours");
+        insertOpeningHours(barbearia, 1, "08:00", "12:00");
+        insertOpeningHours(barbearia, 1, "12:00", "18:00");
+        insertOpeningHours(barbearia, 1, "20:00", "24:00");
+        insertOpeningHours(barbearia, 2, "08:00", "18:00");
+        insertOpeningHours(clinica, 1, "08:00", "18:00");
+
+        assertThatThrownBy(() -> insertOpeningHours(barbearia, 1, "17:59", "19:00"))
+                .isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("ex_opening_hours_overlap");
+        for (String closesAt : new String[]{"08:00", "02:00"}) {
+            assertThatThrownBy(() -> insertOpeningHours(barbearia, 3, "08:00", closesAt))
+                    .isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("ck_opening_hours_period");
+        }
+    }
+
+    @Test
+    void averageMustMatchTheSumAndTheCount() {
+        jdbc.update("UPDATE establishments SET rating_sum = 14, rating_count = 3, rating = 4.7");
+
+        assertThatThrownBy(() -> jdbc.update("UPDATE establishments SET rating = 4.8"))
+                .isInstanceOf(DataIntegrityViolationException.class).hasMessageContaining("ck_establishments_rating_average");
+    }
+
+    @Test
     void emailIsUniqueIgnoringCase() {
         assertThatThrownBy(() -> insertAccount("ANA@x.com"))
                 .isInstanceOf(DataIntegrityViolationException.class)

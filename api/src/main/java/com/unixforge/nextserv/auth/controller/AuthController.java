@@ -1,21 +1,30 @@
 package com.unixforge.nextserv.auth.controller;
 
 import com.unixforge.nextserv.auth.dto.AccountResponse;
+import com.unixforge.nextserv.auth.dto.AuthOptionsResponse;
+import com.unixforge.nextserv.auth.dto.ForgotPasswordRequest;
+import com.unixforge.nextserv.auth.dto.GoogleTokenRequest;
 import com.unixforge.nextserv.auth.dto.LoginRequest;
 import com.unixforge.nextserv.auth.dto.RegisterRequest;
+import com.unixforge.nextserv.auth.dto.ResetPasswordRequest;
 import com.unixforge.nextserv.auth.dto.TokenResponse;
 import com.unixforge.nextserv.auth.service.AuthService;
+import com.unixforge.nextserv.auth.service.GoogleLoginService;
+import com.unixforge.nextserv.auth.service.PasswordRecoveryService;
 import com.unixforge.nextserv.shared.security.CurrentUserId;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.net.URI;
 import java.util.UUID;
 
 @RestController
@@ -24,6 +33,14 @@ import java.util.UUID;
 class AuthController {
 
     private final AuthService authService;
+    private final PasswordRecoveryService passwordRecovery;
+    private final GoogleLoginService googleLogin;
+
+    /** O que este servidor tem configurado, para o app esconder o resto. */
+    @GetMapping("/options")
+    AuthOptionsResponse options() {
+        return new AuthOptionsResponse(googleLogin.isAvailable(), passwordRecovery.isAvailable());
+    }
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
@@ -39,6 +56,40 @@ class AuthController {
     @GetMapping("/me")
     AccountResponse me(@CurrentUserId UUID accountId) {
         return authService.me(accountId);
+    }
+
+    @PostMapping("/password/forgot")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    void forgotPassword(@RequestBody @Valid ForgotPasswordRequest request) {
+        passwordRecovery.forgot(request.email());
+    }
+
+    @PostMapping("/password/reset")
+    TokenResponse resetPassword(@RequestBody @Valid ResetPasswordRequest request) {
+        return passwordRecovery.reset(request);
+    }
+
+    // As duas rotas seguintes são abertas pelo navegador da pessoa, não pelo app
+    @GetMapping("/google/start")
+    ResponseEntity<Void> googleStart(@RequestParam("redirect_uri") String redirectUri,
+                                     @RequestParam("code_challenge") String codeChallenge) {
+        return redirect(googleLogin.start(redirectUri, codeChallenge));
+    }
+
+    @GetMapping("/google/callback")
+    ResponseEntity<Void> googleCallback(@RequestParam(required = false) String state,
+                                        @RequestParam(required = false) String code,
+                                        @RequestParam(required = false) String error) {
+        return redirect(googleLogin.callback(state, code, error));
+    }
+
+    @PostMapping("/google/token")
+    TokenResponse googleToken(@RequestBody @Valid GoogleTokenRequest request) {
+        return googleLogin.token(request);
+    }
+
+    private static ResponseEntity<Void> redirect(URI location) {
+        return ResponseEntity.status(HttpStatus.FOUND).location(location).build();
     }
 
 }

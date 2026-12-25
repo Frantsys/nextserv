@@ -11,7 +11,7 @@ import java.util.UUID;
 /**
  * Busca com distância e tags. As tags comparam TODO o resultado filtrado, não só a página, e só existem com 2 ou
  * mais estabelecimentos. Cada uma vai para um único estabelecimento; no empate, o de menor id:
- * closer (menor distância, só com localização), best_price (serviço mais barato) e best_rating (maior nota).
+ * closer (menor distância, só com localização), best_price (serviço mais barato) e best_rating (maior nota, só entre os avaliados).
  */
 @Repository
 @RequiredArgsConstructor
@@ -23,12 +23,13 @@ public class EstablishmentSearch {
             WITH search AS (
                 SELECT '%' || regexp_replace(search_text(:query), '([\\\\%_])', '\\\\\\1', 'g') || '%' AS pattern
             ), matches AS (
-                SELECT e.id, e.display_name, e.rating,
+                SELECT e.id, e.display_name, CASE WHEN e.rating_count > 0 THEN e.rating END AS rating,
                        earth_distance(ll_to_earth(e.latitude, e.longitude),
                                       ll_to_earth(cast(:lat AS float8), cast(:lng AS float8))) AS distance,
                        (SELECT min(s.price) FROM services s WHERE s.establishment_id = e.id) AS min_price
                 FROM establishments e
-                WHERE (cast(:favoriteIds AS uuid[]) IS NULL OR e.id = ANY (cast(:favoriteIds AS uuid[])))
+                WHERE e.latitude BETWEEN :minLat AND :maxLat AND e.longitude BETWEEN :minLng AND :maxLng
+                  AND (cast(:favoriteIds AS uuid[]) IS NULL OR e.id = ANY (cast(:favoriteIds AS uuid[])))
                   AND (:query = '' OR e.id IN (
                         SELECT id FROM establishments
                         WHERE search_text(display_name) LIKE (SELECT pattern FROM search)
@@ -46,7 +47,7 @@ public class EstablishmentSearch {
             SELECT t.total, p.id, p.distance,
                    p.id = (SELECT id FROM matches WHERE distance IS NOT NULL ORDER BY distance, id LIMIT 1) AS closer,
                    p.id = (SELECT id FROM matches WHERE min_price IS NOT NULL ORDER BY min_price, id LIMIT 1) AS best_price,
-                   p.id = (SELECT id FROM matches ORDER BY rating DESC, id LIMIT 1) AS best_rating
+                   p.id = (SELECT id FROM matches WHERE rating IS NOT NULL ORDER BY rating DESC, id LIMIT 1) AS best_rating
             FROM (SELECT count(*) AS total FROM matches) t LEFT JOIN page p ON true
             ORDER BY p.position
             """;
@@ -57,12 +58,19 @@ public class EstablishmentSearch {
 
     public record Result(long total, List<Hit> hits) {}
 
-    /** {@code query} vazia não filtra; {@code favoriteIds} nulo também não, mas vazio não acha nada. */
-    public Result search(String query, Double lat, Double lng, List<UUID> favoriteIds, int page, int size) {
+    /**
+     * {@code query} vazia não filtra; {@code favoriteIds} nulo também não, mas vazio não acha nada.
+     * {@code bbox} é minLng, minLat, maxLng, maxLat.
+     */
+    public Result search(String query, Double lat, Double lng, double[] bbox, List<UUID> favoriteIds, int page, int size) {
         return jdbc.sql(SQL)
                 .param("query", query)
                 .param("lat", lat)
                 .param("lng", lng)
+                .param("minLng", bbox[0])
+                .param("minLat", bbox[1])
+                .param("maxLng", bbox[2])
+                .param("maxLat", bbox[3])
                 .param("favoriteIds", favoriteIds == null ? null : favoriteIds.stream().map(UUID::toString).toArray(String[]::new))
                 .param("size", size)
                 .param("offset", (long) page * size)

@@ -190,6 +190,41 @@ class AuthTests extends IntegrationTest {
         }
     }
 
+    @Test
+    void everyPublicRouteThatChecksSecretsIsLimited() throws Exception {
+        String[] routes = {"login", "register", "password/forgot", "password/reset", "google/token"};
+        for (int i = 0; i < 2; i++) {
+            for (String route : routes) {
+                send(route, "{}").andExpect(status().isBadRequest());
+            }
+        }
+
+        for (String route : routes) {
+            send(route, "{}").andExpect(status().isTooManyRequests());
+        }
+    }
+
+    @Test
+    void withoutConfigurationTheOptionsAreOffAndTheRoutesAnswer503() throws Exception {
+        mvc.perform(get("/v1/api/auth/options")).andExpect(status().isOk())
+                .andExpect(jsonPath("$", aMapWithSize(2)))
+                .andExpect(jsonPath("$.google").value(false))
+                .andExpect(jsonPath("$.password_recovery").value(false));
+
+        String recovery = "A recuperação de senha não está disponível neste servidor";
+        String google = "O login com o Google não está disponível neste servidor";
+        expectUnavailable(send("password/forgot", "{\"email\": \"ana@x.com\"}"), recovery);
+        expectUnavailable(send("password/reset", """
+                {"email": "ana@x.com", "code": "12345678", "password": "segredo"}"""), recovery);
+        expectUnavailable(send("google/token", "{\"code\": \"x\", \"code_verifier\": \"x\"}"), google);
+        expectUnavailable(mvc.perform(get("/v1/api/auth/google/start?redirect_uri=nextserv://google&code_challenge=x")), google);
+        expectUnavailable(mvc.perform(get("/v1/api/auth/google/callback")), google);
+    }
+
+    private static void expectUnavailable(ResultActions actions, String message) throws Exception {
+        actions.andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.message").value(message));
+    }
+
     private ResultActions register(String username, String email, String password) throws Exception {
         return send("register", """
                 {"username": "%s", "email": "%s", "password": "%s"}""".formatted(username, email, password));

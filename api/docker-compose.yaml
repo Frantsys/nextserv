@@ -19,6 +19,16 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+      # A primeira inicialização pode passar de 1 minuto com o disco ocupado
+      start_period: 120s
+
+  # Recebe os emails do desenvolvimento sem entregar nada: a caixa de entrada é http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
 
   api:
     build: .
@@ -33,7 +43,18 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
       JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env}
       JWT_EXPIRATION: ${JWT_EXPIRATION:-24h}
+      # Versão web do app: a do compose da raiz e a de npm run web
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:${WEB_PORT:-3000},http://localhost:8081}
       APP_TIMEZONE: ${APP_TIMEZONE:-America/Fortaleza}
+      SERVER_FORWARD_HEADERS_STRATEGY: ${SERVER_FORWARD_HEADERS_STRATEGY:-none}
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:${API_PORT:-8080}}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-NextServ <nextserv@localhost>}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     ports:
       - "${API_PORT:-8080}:8080"
     healthcheck:

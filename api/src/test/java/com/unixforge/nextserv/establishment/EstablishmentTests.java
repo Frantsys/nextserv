@@ -52,7 +52,10 @@ class EstablishmentTests extends IntegrationTest {
               "displayName": "Clínica",
               "address": {"city": "Natal", "district": "Centro", "street": "Av. principal", "number": 400, "zipCode": "59000-000"},
               "category": "Saúde",
+              "latitude": -5.789,
+              "longitude": -35.207097,
               "rating": 4.7,
+              "rating_count": 10,
               "tags": [],
               "proximity_meters": %s,
               "services": [{
@@ -74,6 +77,7 @@ class EstablishmentTests extends IntegrationTest {
     void loadSeed() {
         new ResourceDatabasePopulator(false, false, "UTF-8",
                 new ClassPathResource("db/changelog/migrations/006-seed-dev.sql")).execute(jdbc.getDataSource());
+        jdbc.update("UPDATE establishments SET rating_count = 10, rating_sum = rating * 10");
     }
 
     // E1
@@ -156,6 +160,39 @@ class EstablishmentTests extends IntegrationTest {
         search("lat", lat, "lng", lng).andExpect(jsonPath("$", hasSize(4)));
     }
 
+    // A posição da pessoa, fora da área, continua valendo para a distância e a ordem
+    @Test
+    void mapAreaFiltersTheWholeResult() throws Exception {
+        String area = "-35.21,-5.793,-35.2075,-5.789";
+
+        expectSlugs(near("bbox", area), "barbearia", "salao")
+                .andExpect(jsonPath("$[*].proximity_meters", contains(14, 350)))
+                .andExpect(jsonPath("$[1].tags", contains("best_price")));
+        expectSlugs(near("bbox", area, "size", "1", "page", "1"), "salao").andExpect(header().string("X-Total-Count", "2"));
+        expectSlugs(search("bbox", area, "query", "manicure"), "salao").andExpect(jsonPath("$[0].tags", empty()));
+
+        UUID ana = insertAccount("ana@x.com");
+        jdbc.update("INSERT INTO favorites (account_id, establishment_id) VALUES (?, ?), (?, ?)", ana, BARBEARIA, ana, CLINICA);
+        expectSlugs(mvc.perform(get(PATH).param("bbox", area).param("favorites", "true").header("Authorization", bearer(ana))),
+                "barbearia");
+    }
+
+    @Test
+    void mapAreaIncludesItsEdges() throws Exception {
+        expectSlugs(search("bbox", "-35.207097,-5.789,-35.207097,-5.789"), "clinica");
+        expectSlugs(search("bbox", "0,0,180,90"));
+        search("bbox", "-180,-90,180,90").andExpect(jsonPath("$", hasSize(4)));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "1", "1,2,3", "1,2,3,4,5", "a,2,3,4", "1,,3,4", "1;2;3;4", "NaN,2,3,4", "1,2,3,NaN", "1,2,Infinity,4",
+            "-180.1,0,0,0", "0,-90.1,0,0", "0,0,180.1,0", "0,0,0,90.1", "10,0,9.9,0", "0,10,0,9.9"})
+    void rejectsInvalidMapArea(String bbox) throws Exception {
+        search("bbox", bbox).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400)).andExpect(jsonPath("$.fields.bbox").isString());
+    }
+
     // E6
     @Test
     void pagesDoNotRepeatNorSkipEvenWithTies() throws Exception {
@@ -219,7 +256,7 @@ class EstablishmentTests extends IntegrationTest {
     @Test
     void tiesGoToTheSmallestIdAndWhoHasNoServiceDoesNotCompeteForPrice() throws Exception {
         // Mesmas coordenadas, nota e preço; a Barbearia tem o menor id. O último não tem serviço.
-        jdbc.update("UPDATE establishments SET latitude = -5.789, longitude = -35.208, rating = 5");
+        jdbc.update("UPDATE establishments SET latitude = -5.789, longitude = -35.208, rating = 5, rating_sum = 50");
         jdbc.update("UPDATE services SET price = 10");
         jdbc.update("""
                 INSERT INTO establishments SELECT '00000000-0000-4000-8000-000000000000', 'sem-servico', 'Sem serviço',
@@ -233,6 +270,19 @@ class EstablishmentTests extends IntegrationTest {
                 .andExpect(jsonPath("$[1].slug").value("barbearia"))
                 .andExpect(jsonPath("$[1].tags", contains("best_price", "best_rating")))
                 .andExpect(jsonPath("$[2].tags", empty()));
+    }
+
+    @Test
+    void whoHasNoRatingsAnswersNullAndDoesNotCompeteForRating() throws Exception {
+        jdbc.update("UPDATE establishments SET rating_sum = 0, rating_count = 0 WHERE id = ?", BARBEARIA);
+
+        search().andExpect(jsonPath("$[0].rating").value(nullValue()))
+                .andExpect(jsonPath("$[0].rating_count").value(0))
+                .andExpect(jsonPath("$[0].tags", empty()))
+                .andExpect(jsonPath("$[1].tags", contains("best_rating")));
+
+        jdbc.update("UPDATE establishments SET rating_sum = 0, rating_count = 0");
+        search().andExpect(jsonPath("$[*].tags[*]", contains("best_price")));
     }
 
     // E9

@@ -1,5 +1,7 @@
 package com.unixforge.nextserv.schedule.controller;
 
+import com.unixforge.nextserv.schedule.dto.AvailabilityResponse;
+import com.unixforge.nextserv.schedule.dto.RatingRequest;
 import com.unixforge.nextserv.schedule.dto.ScheduleRequest;
 import com.unixforge.nextserv.schedule.dto.ScheduleResponse;
 import com.unixforge.nextserv.schedule.service.ScheduleService;
@@ -12,6 +14,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -19,7 +22,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 
@@ -28,18 +30,15 @@ import java.util.UUID;
 @RequiredArgsConstructor
 class ScheduleController {
 
-    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("H:mm");
-
     private final ScheduleService service;
 
     @GetMapping("/establishments/{id}/availability")
-    List<String> availability(
+    List<AvailabilityResponse> availability(
             @PathVariable UUID id,
             @RequestParam UUID serviceId,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate day,
             @CurrentUserId UUID accountId) {
 
-        return service.findAvailable(id, serviceId, day, accountId).stream().map(TIME::format).toList();
+        return service.findAvailability(id, serviceId, accountId);
     }
 
     @GetMapping("/schedules")
@@ -61,6 +60,12 @@ class ScheduleController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void cancel(@CurrentUserId UUID accountId, @PathVariable UUID id) {
         service.cancel(accountId, id);
+    }
+
+    @PutMapping("/schedules/{id}/rating")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void rate(@CurrentUserId UUID accountId, @PathVariable UUID id, @RequestBody @Valid RatingRequest request) {
+        service.rate(accountId, id, request.stars().intValueExact());
     }
 
 }

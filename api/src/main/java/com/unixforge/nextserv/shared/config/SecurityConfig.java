@@ -6,8 +6,10 @@ import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.security.SecurityScheme;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -18,7 +20,10 @@ import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthen
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.servlet.HandlerExceptionResolver;
+
+import java.util.List;
 
 // Botão "Authorize" do Swagger
 @SecurityScheme(name = "token", type = SecuritySchemeType.HTTP, scheme = "bearer")
@@ -29,7 +34,8 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver) {
+            @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver,
+            @Value("${app.cors.allowed-origins}") List<String> allowedOrigins) {
 
         // Os erros do filtro de segurança saem pelo GlobalExceptionHandler, no mesmo JSON dos demais
         BearerTokenAuthenticationEntryPoint bearerEntryPoint = new BearerTokenAuthenticationEntryPoint();
@@ -40,12 +46,24 @@ public class SecurityConfig {
         AccessDeniedHandler accessDeniedHandler = (request, response, ex) ->
                 exceptionResolver.resolveException(request, response, null, ex);
 
+        CorsConfiguration cors = new CorsConfiguration();
+        cors.setAllowedOrigins(allowedOrigins);
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
+        cors.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE));
+        cors.setExposedHeaders(List.of("X-Total-Count", HttpHeaders.RETRY_AFTER));
+
         return http
+                // Aqui, e não no Spring MVC: roda antes da autenticação, então o 401 também leva os cabeçalhos
+                .cors(configurer -> configurer.configurationSource(request -> cors))
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/v1/api/auth/register", "/v1/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/v1/api/auth/register", "/v1/api/auth/login",
+                                "/v1/api/auth/password/forgot", "/v1/api/auth/password/reset",
+                                "/v1/api/auth/google/token").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/v1/api/auth/options",
+                                "/v1/api/auth/google/start", "/v1/api/auth/google/callback").permitAll()
                         // favorites=true na busca exige login, mas quem verifica é o controller
                         .requestMatchers(HttpMethod.GET,
                                 "/v1/api/establishments",

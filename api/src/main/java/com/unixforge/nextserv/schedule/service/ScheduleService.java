@@ -3,6 +3,8 @@ package com.unixforge.nextserv.schedule.service;
 import com.unixforge.nextserv.establishment.BookableService;
 import com.unixforge.nextserv.establishment.EstablishmentCatalog;
 import com.unixforge.nextserv.establishment.EstablishmentSummary;
+import com.unixforge.nextserv.schedule.dto.AvailabilityResponse;
+import com.unixforge.nextserv.schedule.dto.AvailabilityResponse.TimeResponse;
 import com.unixforge.nextserv.schedule.dto.ScheduleRequest;
 import com.unixforge.nextserv.schedule.dto.ScheduleResponse;
 import com.unixforge.nextserv.schedule.model.Schedule;
@@ -19,11 +21,13 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
+import java.util.SortedMap;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -32,8 +36,6 @@ import java.util.stream.Stream;
 public class ScheduleService {
 
     private static final int BOOKING_DAYS = 7;
-    private static final LocalTime OPENING = LocalTime.of(8, 0);
-    private static final LocalTime CLOSING = LocalTime.of(18, 0);
 
     // Fora disso o PostgreSQL recusaria a data
     private static final LocalDate MIN_DAY = LocalDate.of(1, 1, 1);
@@ -46,18 +48,22 @@ public class ScheduleService {
     private final EstablishmentCatalog catalog;
     private final Clock clock;
 
-    public List<LocalTime> findAvailable(UUID establishmentId, UUID serviceId, LocalDate day, UUID accountId) {
+    /** Os horários ocupados, no local ou na agenda da conta, também vêm, marcados. {@code accountId} pode ser nulo. */
+    public List<AvailabilityResponse> findAvailability(UUID establishmentId, UUID serviceId, UUID accountId) {
         BookableService service = catalog.findService(serviceId)
                 .filter(found -> found.establishment().id().equals(establishmentId))
                 .orElseThrow(ScheduleService::serviceNotFound);
 
-        List<LocalDateTime> slots = slots(day, service.durationMinutes());
-        List<Schedule> busy = repository.findBusy(establishmentId, accountId, day.atTime(OPENING), day.atTime(CLOSING));
+        SortedMap<LocalDate, List<LocalDateTime>> slots = slots(service);
+        List<Schedule> busy = repository.findBusy(establishmentId, accountId,
+                slots.firstKey().atStartOfDay(), slots.lastKey().plusDays(1).atStartOfDay());
+        Predicate<LocalDateTime> free = start -> busy.stream().noneMatch(other -> start.isBefore(other.getEndsAt())
+                && other.getStartsAt().isBefore(start.plusMinutes(service.durationMinutes())));
 
-        return slots.stream()
-                .filter(start -> busy.stream().noneMatch(other -> start.isBefore(other.getEndsAt())
-                        && other.getStartsAt().isBefore(start.plusMinutes(service.durationMinutes()))))
-                .map(LocalDateTime::toLocalTime)
+        return slots.entrySet().stream()
+                .map(day -> new AvailabilityResponse(day.getKey(), day.getValue().stream()
+                        .map(start -> new TimeResponse(start.toLocalTime(), free.test(start)))
+                        .toList()))
                 .toList();
     }
 
@@ -88,7 +94,7 @@ public class ScheduleService {
         BookableService service = catalog.findService(request.serviceId()).orElseThrow(ScheduleService::serviceNotFound);
 
         LocalDateTime start = request.day().atTime(request.startTime());
-        if (!slots(request.day(), service.durationMinutes()).contains(start)) {
+        if (!slots(service).getOrDefault(request.day(), List.of()).contains(start)) {
             throw new BusinessException("Horário fora da grade de atendimento");
         }
 
@@ -116,25 +122,53 @@ public class ScheduleService {
     }
 
     public void cancel(UUID accountId, UUID id) {
-        if (repository.cancel(id, accountId, clock.instant()) == 0) {
-            throw new ResourceNotFoundException("Agendamento não encontrado");
+        if (repository.cancel(id, accountId, clock.instant(), LocalDateTime.now(clock)) == 0) {
+            if (repository.existsByIdAndAccountId(id, accountId)) {
+                throw new ConflictException("Este agendamento já começou e não pode ser cancelado");
+            }
+            throw scheduleNotFound();
         }
     }
 
-    /** Única definição da janela e da grade: inícios de hora em hora em que o serviço termina até o fechamento. */
-    private List<LocalDateTime> slots(LocalDate day, int durationMinutes) {
-        LocalDate today = LocalDate.now(clock);
-        if (!day.isAfter(today) || day.isAfter(today.plusDays(BOOKING_DAYS))) {
-            throw new BusinessException("Escolha um dia entre amanhã e os próximos " + BOOKING_DAYS + " dias");
+    @Transactional
+    public void rate(UUID accountId, UUID id, int stars) {
+        // Sem a trava, duas avaliações simultâneas deste agendamento contariam como duas no local
+        Schedule schedule = repository.findActiveForUpdate(id, accountId).orElseThrow(ScheduleService::scheduleNotFound);
+        if (!schedule.isDone(LocalDateTime.now(clock))) {
+            throw new ConflictException("Só é possível avaliar depois do atendimento");
         }
 
-        LocalDateTime closing = day.atTime(CLOSING);
-        return Stream.iterate(day.atTime(OPENING), start -> !start.plusMinutes(durationMinutes).isAfter(closing),
-                start -> start.plusHours(1)).toList();
+        catalog.rate(schedule.getEstablishmentId(), schedule.getStars(), stars);
+        schedule.setStars(stars);
+    }
+
+    /**
+     * Única definição da janela e da grade: em cada período de atendimento, inícios futuros de hora em hora em que o
+     * serviço termina até o fechamento. São sempre 7 dias, a partir de hoje se ainda houver início, senão de amanhã.
+     */
+    private SortedMap<LocalDate, List<LocalDateTime>> slots(BookableService service) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        LocalDate today = now.toLocalDate();
+
+        Map<LocalDate, List<LocalDateTime>> starts = catalog
+                .findOpeningPeriods(service.establishment().id(), today, today.plusDays(BOOKING_DAYS)).stream()
+                .flatMap(period -> Stream.iterate(period.opensAt(),
+                        start -> !start.plusMinutes(service.durationMinutes()).isAfter(period.closesAt()),
+                        start -> start.plusHours(1)))
+                .filter(start -> start.isAfter(now))
+                .collect(Collectors.groupingBy(LocalDateTime::toLocalDate));
+
+        LocalDate first = starts.containsKey(today) ? today : today.plusDays(1);
+        return first.datesUntil(first.plusDays(BOOKING_DAYS)).collect(Collectors.toMap(
+                Function.identity(), day -> starts.getOrDefault(day, List.of()), (a, b) -> a, TreeMap::new));
     }
 
     private static ResourceNotFoundException serviceNotFound() {
         return new ResourceNotFoundException("Serviço não encontrado");
+    }
+
+    private static ResourceNotFoundException scheduleNotFound() {
+        return new ResourceNotFoundException("Agendamento não encontrado");
     }
 
 }

@@ -7,6 +7,7 @@ import com.unixforge.nextserv.auth.dto.TokenResponse;
 import com.unixforge.nextserv.auth.model.Account;
 import com.unixforge.nextserv.auth.repository.AccountRepository;
 import com.unixforge.nextserv.shared.exception.ConflictException;
+import com.unixforge.nextserv.shared.security.TokenVersions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -61,18 +62,19 @@ public class AuthService {
     public TokenResponse login(LoginRequest request) {
         Account account = accounts.findByEmail(request.email()).orElse(null);
 
-        // O BCrypt roda mesmo sem conta, para o tempo de resposta não revelar se o email existe
-        boolean matches = passwordEncoder.matches(request.password(),
-                account == null ? unknownAccountHash : account.getPasswordHash());
+        String passwordHash = account == null ? null : account.getPasswordHash();
+
+        // O BCrypt roda mesmo sem conta ou sem senha, para o tempo de resposta não revelar se o email existe
+        boolean matches = passwordEncoder.matches(request.password(), passwordHash == null ? unknownAccountHash : passwordHash);
 
         // matches() trunca em 72 bytes e aceitaria a senha certa seguida de qualquer coisa
         boolean tooLong = request.password().getBytes(StandardCharsets.UTF_8).length > RegisterRequest.MAX_PASSWORD_BYTES;
 
-        if (account == null || !matches || tooLong) {
-            throw new BadCredentialsException("Credenciais inválidas");
+        if (passwordHash == null || !matches || tooLong) {
+            throw new BadCredentialsException("Email ou senha inválidos");
         }
 
-        return new TokenResponse("Bearer", issueToken(account.getId()));
+        return issueToken(account);
     }
 
     public AccountResponse me(UUID accountId) {
@@ -80,15 +82,16 @@ public class AuthService {
                 .orElseThrow(() -> new InvalidBearerTokenException("A conta do token não existe mais"));
     }
 
-    private String issueToken(UUID accountId) {
+    TokenResponse issueToken(Account account) {
         Instant now = clock.instant();
         JwtClaimsSet claims = JwtClaimsSet.builder()
-                .subject(accountId.toString())
+                .subject(account.getId().toString())
+                .claim(TokenVersions.CLAIM, account.getTokenVersion())
                 .issuedAt(now)
                 .expiresAt(now.plus(tokenExpiration))
                 .build();
 
-        return jwtEncoder.encode(JwtEncoderParameters.from(claims)).getTokenValue();
+        return new TokenResponse("Bearer", jwtEncoder.encode(JwtEncoderParameters.from(claims)).getTokenValue());
     }
 
 }

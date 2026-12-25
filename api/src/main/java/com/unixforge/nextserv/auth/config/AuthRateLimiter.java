@@ -20,7 +20,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Limita login e cadastro, somados, a {@value #MAX_ATTEMPTS} requisições por IP em qualquer intervalo de 1 minuto.
+ * Limita login, cadastro e recuperação de senha, somados, a {@value #MAX_ATTEMPTS} requisições por IP em qualquer intervalo de 1 minuto.
  * Usa o IP da conexão, nunca o X-Forwarded-For, que o cliente escreve como quiser.
  */
 // shortcut: contagem na memória de uma só instância, trocar por armazenamento compartilhado ao rodar mais de uma
@@ -44,7 +44,8 @@ class AuthRateLimiter implements HandlerInterceptor, WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(this).addPathPatterns("/v1/api/auth/register", "/v1/api/auth/login");
+        registry.addInterceptor(this).addPathPatterns("/v1/api/auth/register", "/v1/api/auth/login",
+                "/v1/api/auth/password/forgot", "/v1/api/auth/password/reset", "/v1/api/auth/google/token");
     }
 
     @Override

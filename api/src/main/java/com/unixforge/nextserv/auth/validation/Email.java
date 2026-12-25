@@ -5,10 +5,11 @@ import java.util.Locale;
 public final class Email {
 
     /**
-     * Mesma regra de src/validation.ts do app, sem caracteres invisíveis e escrita para rodar em tempo linear:
+     * Mesma regra de src/validation.ts do app, sem caracteres invisíveis, sem os que dariam
+     * outro destinatário ao email (como em {@code x<vitima@y.com>}) e escrita para rodar em tempo linear:
      * a forma original é quadrática com uma entrada longa cheia de pontos.
      */
-    public static final String REGEX = "[^@\\p{Z}\\p{C}]++@[^@\\p{Z}\\p{C}][^@.\\p{Z}\\p{C}]*+\\.[^@\\p{Z}\\p{C}]++";
+    public static final String REGEX = "[^@<>()\\[\\],;:\"\\\\\\p{Z}\\p{C}]++@[^@<>()\\[\\],;:\"\\\\\\p{Z}\\p{C}][^@.<>()\\[\\],;:\"\\\\\\p{Z}\\p{C}]*+\\.[^@<>()\\[\\],;:\"\\\\\\p{Z}\\p{C}]++";
 
     public static final String MESSAGE = "Informe um email válido.";
 

@@ -1,5 +1,6 @@
 package com.unixforge.nextserv.establishment;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -12,5 +13,11 @@ public interface EstablishmentCatalog {
 
     /** Em uma única consulta. Ids inexistentes são ignorados e a ordem do resultado não é garantida. */
     List<EstablishmentSummary> findEstablishments(Collection<UUID> establishmentIds);
+
+    /** Em ordem e com {@code from} e {@code to} incluídos. Dia fechado não tem período. */
+    List<OpeningPeriod> findOpeningPeriods(UUID establishmentId, LocalDate from, LocalDate to);
+
+    /** Na transação de quem chama. {@code previousStars} é a nota que está sendo trocada, ou nulo na primeira avaliação. */
+    void rate(UUID establishmentId, Integer previousStars, int stars);
 
 }

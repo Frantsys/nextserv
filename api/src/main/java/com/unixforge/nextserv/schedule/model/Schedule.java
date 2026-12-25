@@ -9,6 +9,7 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -44,6 +45,9 @@ public class Schedule {
 
     private Instant canceledAt;
 
+    @Setter
+    private Integer stars;
+
     public Schedule(UUID accountId, BookableService service, LocalDateTime startsAt) {
         this.accountId = accountId;
         this.establishmentId = service.establishment().id();
@@ -53,6 +57,10 @@ public class Schedule {
         this.serviceDurationMinutes = service.durationMinutes();
         this.startsAt = startsAt;
         this.endsAt = startsAt.plusMinutes(service.durationMinutes());
+    }
+
+    public boolean isDone(LocalDateTime now) {
+        return !endsAt.isAfter(now);
     }
 
 }

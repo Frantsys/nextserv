@@ -41,6 +41,11 @@ class AuthHttpTests extends IntegrationTest {
 
     @Test
     void registerRaceLoginAndRateLimit() throws Exception {
+        // O preflight do navegador não conta como tentativa
+        for (int i = 0; i < 11; i++) {
+            assertThat(send(preflight("login")).statusCode()).isEqualTo(200);
+        }
+
         List<CompletableFuture<HttpResponse<String>>> race = Stream.of(1, 2)
                 .map(attempt -> client.sendAsync(post("register", ACCOUNT, attempt), BodyHandlers.ofString())).toList();
         assertThat(race).extracting(response -> response.join().statusCode()).containsExactlyInAnyOrder(201, 409);
@@ -57,27 +62,40 @@ class AuthHttpTests extends IntegrationTest {
         assertThat(me.statusCode()).isEqualTo(200);
         assertThat(me.body()).contains("ana@x.com");
 
-        // Senha errada e email inexistente: a mesma resposta e o mesmo BCrypt, contra um hash de mesmo custo
+        // Senha errada, email inexistente e conta sem senha: a mesma resposta e o mesmo BCrypt, contra um hash de mesmo custo
         String wrongPassword = """
                 {"email": "ana@x.com", "password": "errada"}""";
         assertThat(send(post("login", wrongPassword, 5)).statusCode()).isEqualTo(401);
         assertThat(send(post("login", wrongPassword.replace("ana", "ninguem"), 6)).statusCode()).isEqualTo(401);
-        verify(passwordEncoder, times(2)).matches(eq("errada"), startsWith("$2a$10$"));
+        jdbc.update("INSERT INTO accounts (id, username, email, google_sub) VALUES (gen_random_uuid(), 'Bia', 'bia@x.com', 'sub')");
+        assertThat(send(post("login", wrongPassword.replace("ana", "bia"), 7)).statusCode()).isEqualTo(401);
+        verify(passwordEncoder, times(3)).matches(eq("errada"), startsWith("$2a$10$"));
 
-        for (int attempt = 7; attempt <= 10; attempt++) {
+        for (int attempt = 8; attempt <= 10; attempt++) {
             assertThat(send(post("login", "{}", attempt)).statusCode()).isEqualTo(400);
         }
         HttpResponse<String> blocked = send(post("login", ACCOUNT, 11));
         assertThat(blocked.statusCode()).isEqualTo(429);
         assertThat(blocked.headers().firstValueAsLong("Retry-After").orElseThrow()).isBetween(1L, 60L);
+        assertThat(blocked.headers().firstValue("Access-Control-Allow-Origin")).contains(WEB_ORIGIN);
+        assertThat(send(preflight("login")).statusCode()).isEqualTo(200);
     }
 
     // O X-Forwarded-For muda a cada tentativa e não pode driblar o limite
     private HttpRequest post(String route, String json, int attempt) {
         return HttpRequest.newBuilder(uri(route))
                 .header("Content-Type", "application/json")
+                .header("Origin", WEB_ORIGIN)
                 .header("X-Forwarded-For", "203.0.113." + attempt)
                 .POST(BodyPublishers.ofString(json)).build();
+    }
+
+    private HttpRequest preflight(String route) {
+        return HttpRequest.newBuilder(uri(route))
+                .header("Origin", WEB_ORIGIN)
+                .header("Access-Control-Request-Method", "POST")
+                .header("Access-Control-Request-Headers", "content-type")
+                .method("OPTIONS", BodyPublishers.noBody()).build();
     }
 
     private HttpResponse<String> send(HttpRequest request) throws Exception {

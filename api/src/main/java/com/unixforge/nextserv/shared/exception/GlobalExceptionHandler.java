@@ -56,6 +56,16 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage(), Map.of());
     }
 
+    @ExceptionHandler(InvalidFieldException.class)
+    public ResponseEntity<Object> handleInvalidField(InvalidFieldException ex) {
+        return build(HttpStatus.BAD_REQUEST, "Dados inválidos", Map.of(ex.getField(), ex.getMessage()));
+    }
+
+    @ExceptionHandler(ServiceUnavailableException.class)
+    public ResponseEntity<Object> handleUnavailable(ServiceUnavailableException ex) {
+        return build(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage(), Map.of());
+    }
+
     // Parâmetro que não é UTF-8 válido, como ?query=%E9
     @ExceptionHandler(InvalidParameterException.class)
     public ResponseEntity<Object> handleUndecodableParameter(InvalidParameterException ex) {
@@ -64,7 +74,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(BadCredentialsException.class)
     public ResponseEntity<Object> handleBadCredentials(BadCredentialsException ex) {
-        return build(HttpStatus.UNAUTHORIZED, "Email ou senha inválidos", Map.of());
+        return build(HttpStatus.UNAUTHORIZED, ex.getMessage(), Map.of());
     }
 
     @ExceptionHandler(AuthenticationException.class)

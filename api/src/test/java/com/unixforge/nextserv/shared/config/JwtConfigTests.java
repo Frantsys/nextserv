@@ -1,5 +1,6 @@
 package com.unixforge.nextserv.shared.config;
 
+import com.unixforge.nextserv.shared.security.TokenVersions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -7,6 +8,8 @@ import org.springframework.boot.test.context.ConfigDataApplicationContextInitial
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.core.env.MutablePropertySources;
 import org.springframework.core.env.PropertySource;
+
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -22,7 +25,8 @@ class JwtConfigTests {
                         .filter(name -> name.equals("systemEnvironment") || name.contains(".env"))
                         .toList().forEach(sources::remove);
             })
-            .withUserConfiguration(JwtConfig.class);
+            .withUserConfiguration(JwtConfig.class)
+            .withBean(TokenVersions.class, () -> accountId -> Optional.empty());
 
     @ParameterizedTest
     @ValueSource(strings = {"", "segredo-curto-com-31-bytes-0000"})

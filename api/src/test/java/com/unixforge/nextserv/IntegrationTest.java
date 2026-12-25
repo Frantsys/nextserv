@@ -1,5 +1,6 @@
 package com.unixforge.nextserv;
 
+import com.unixforge.nextserv.shared.security.TokenVersions;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -11,6 +12,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
@@ -23,11 +25,15 @@ import java.util.UUID;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+// Desligados, mesmo que o .env de quem roda os testes os configure; os testes deles religam
+@TestPropertySource(properties = {"spring.mail.host=", "app.google.client-id="})
 public abstract class IntegrationTest {
 
     // Sem @Container: ele pararia o banco ao fim de cada classe, e o contexto do Spring é reaproveitado entre elas
     @ServiceConnection
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16");
+
+    protected static final String WEB_ORIGIN = "http://localhost:3000";
 
     private static final String JWT_SECRET = UUID.randomUUID().toString();
 
@@ -45,13 +51,14 @@ public abstract class IntegrationTest {
     private JwtEncoder jwtEncoder;
 
     @DynamicPropertySource
-    static void jwtSecret(DynamicPropertyRegistry registry) {
+    static void properties(DynamicPropertyRegistry registry) {
         registry.add("app.security.jwt.secret", () -> JWT_SECRET);
+        registry.add("app.cors.allowed-origins", () -> WEB_ORIGIN + ",http://localhost:8081");
     }
 
     @BeforeEach
     void cleanDatabase() {
-        jdbc.execute("TRUNCATE accounts, establishments, services, favorites, schedules");
+        jdbc.execute("TRUNCATE accounts, establishments CASCADE");
     }
 
     /** Valor do header Authorization para a conta informada. */
@@ -60,7 +67,9 @@ public abstract class IntegrationTest {
     }
 
     protected String bearer(UUID accountId, Instant expiresAt) {
-        JwtClaimsSet claims = JwtClaimsSet.builder().subject(accountId.toString()).expiresAt(expiresAt).build();
+        // Versão 0: a de toda conta que nunca trocou de senha
+        JwtClaimsSet claims = JwtClaimsSet.builder().subject(accountId.toString()).expiresAt(expiresAt)
+                .claim(TokenVersions.CLAIM, 0).build();
 
         return "Bearer " + jwtEncoder.encode(JwtEncoderParameters.from(claims)).getTokenValue();
     }
@@ -71,14 +80,24 @@ public abstract class IntegrationTest {
         return id;
     }
 
+    /** Aberto todos os dias das 8h às 18h e sem avaliações. */
     protected UUID insertEstablishment(String slug) {
         UUID id = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO establishments (id, slug, display_name, category, city, district, street, number, zip_code,
-                                            rating, latitude, longitude)
-                VALUES (?, ?, ?, 'Categoria', 'Natal', 'Centro', 'Av. principal', 400, '59000-000', 4.5, -5.789, -35.208)
+                                            latitude, longitude)
+                VALUES (?, ?, ?, 'Categoria', 'Natal', 'Centro', 'Av. principal', 400, '59000-000', -5.789, -35.208)
                 """, id, slug, slug);
+        for (int day = 1; day <= 7; day++) {
+            insertOpeningHours(id, day, "08:00", "18:00");
+        }
         return id;
+    }
+
+    /** {@code dayOfWeek} vai de 1 (segunda) a 7 (domingo). */
+    protected void insertOpeningHours(UUID establishmentId, int dayOfWeek, String opensAt, String closesAt) {
+        jdbc.update("INSERT INTO opening_hours (establishment_id, day_of_week, opens_at, closes_at) VALUES (?, ?, ?::time, ?::time)",
+                establishmentId, dayOfWeek, opensAt, closesAt);
     }
 
     protected UUID insertService(UUID establishmentId, int durationMinutes) {

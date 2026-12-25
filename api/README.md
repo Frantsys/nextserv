@@ -13,12 +13,26 @@ docker compose up --build
 Para rodar a aplicação fora do contêiner (requer Java 21), já com os estabelecimentos de exemplo:
 
 ```bash
-docker compose up -d postgres
+docker compose up -d postgres mailpit
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
 - Swagger: http://localhost:8080/swagger-ui.html
 - Healthcheck: http://localhost:8080/actuator/health
+- Emails enviados (Mailpit): http://localhost:8025
+
+### Email de verdade
+
+Por padrão, os emails de recuperação de senha param no Mailpit local. Para enviá-los, preencha no `.env` as variáveis `MAIL_*` com os dados do seu provedor de SMTP e reinicie a API. Use a porta com STARTTLS (em geral, 587): com `MAIL_USERNAME` preenchido, a API se recusa a enviar sem TLS. `MAIL_FROM` precisa ser um remetente aceito pelo provedor.
+
+### Login com o Google
+
+1. No [Google Cloud Console](https://console.cloud.google.com/), crie um projeto e configure a tela de consentimento OAuth, com os escopos `openid`, `email` e `profile`. Enquanto o app estiver em teste, só entram as contas cadastradas como usuários de teste.
+2. Em **Credenciais**, crie um **ID do cliente OAuth** do tipo **Aplicativo da Web**. O mesmo serve para Android, iOS e web.
+3. Em **URIs de redirecionamento autorizados**, cadastre `<API_PUBLIC_URL>/v1/api/auth/google/callback`, que por padrão é `http://localhost:8080/v1/api/auth/google/callback`.
+4. Copie o ID e a chave secreta para `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no `.env` e reinicie a API.
+
+O navegador da pessoa precisa alcançar `API_PUBLIC_URL`. O Google só aceita `http` em `localhost`; em qualquer outro endereço, exige `https` e um domínio público, e não um IP.
 
 ## Testar
 
@@ -39,6 +53,13 @@ Requer Docker ativo: os testes sobem um PostgreSQL 16 com Testcontainers.
 | `POSTGRES_PORT` | `5432` | Porta do banco na máquina local |
 | `API_PORT` | `8080` | Porta da API publicada pelo compose |
 | `APP_TIMEZONE` | `America/Fortaleza` | Fuso das datas e horas dos agendamentos |
+| `CORS_ALLOWED_ORIGINS` | nenhuma; `http://localhost:8081` no perfil `dev`; `http://localhost:3000` (ou `WEB_PORT`) e `http://localhost:8081` no compose | Origens de onde o navegador pode chamar a API, separadas por vírgula |
+| `SERVER_FORWARD_HEADERS_STRATEGY` | `none` | `native` atrás de um proxy, para o limite de tentativas usar o IP de cada pessoa. Só se a API for alcançável apenas pelo proxy |
+| `API_PUBLIC_URL` | `http://localhost:8080` (ou `API_PORT`, no compose) | Endereço da API visto pelo navegador, para a volta do login com o Google |
+| `MAIL_HOST`, `MAIL_PORT` | Mailpit no compose e no perfil `dev`; fora deles, nenhum e `587` | Servidor SMTP; sem `MAIL_HOST`, a recuperação de senha fica desligada |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | vazios | Acesso ao servidor SMTP |
+| `MAIL_FROM` | `NextServ <nextserv@localhost>` | Remetente dos emails |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | vazios | Login com o Google; sem as duas, ele fica desligado |
 | `SPRING_PROFILES_ACTIVE` | vazio | `dev` carrega os estabelecimentos de exemplo (no `.env`, vale só para o compose) |
 
 Os contextos do Liquibase ficam em `spring.liquibase.contexts`. O padrão é `main`. Nunca deixe essa propriedade vazia: sem contexto, o Liquibase roda todos os changesets, inclusive o seed.
@@ -52,16 +73,23 @@ Prefixo `/v1/api`.
 | `POST /auth/register` | público | Cria a conta |
 | `POST /auth/login` | público | Devolve o token |
 | `GET /auth/me` | token | Conta logada |
-| `GET /establishments?query=&lat=&lng=&favorites=&page=&size=` | público (`favorites=true` exige token) | Busca paginada; total em `X-Total-Count` |
+| `GET /auth/options` | público | O que está configurado: `{"google": true, "password_recovery": true}` |
+| `POST /auth/password/forgot` | público | Envia um código para `{email}`; 202 mesmo se a conta não existir |
+| `POST /auth/password/reset` | público | Troca a senha com `{email, code, password}` e devolve o token |
+| `GET /auth/google/start?redirect_uri=&code_challenge=` | público | Leva o navegador ao Google |
+| `GET /auth/google/callback` | público | Volta do Google; leva a `redirect_uri` com `code` ou `error` |
+| `POST /auth/google/token` | público | Troca `{code, code_verifier}` pelo token |
+| `GET /establishments?query=&lat=&lng=&bbox=&favorites=&page=&size=` | público (`favorites=true` exige token) | Busca paginada; total em `X-Total-Count` |
 | `GET /establishments/{id}` | público | Detalhes |
-| `GET /establishments/{id}/availability?serviceId=&day=` | público | Horários livres |
+| `GET /establishments/{id}/availability?serviceId=` | público | Horários dos próximos 7 dias |
 | `GET /favorites` | token | Ids dos favoritos |
 | `PUT` e `DELETE /favorites/{establishmentId}` | token | Marca e desmarca |
 | `GET /schedules?from=&to=` | token | Agendamentos da conta |
 | `POST /schedules` | token | Agenda `{serviceId, day, start_time}` |
-| `DELETE /schedules/{id}` | token | Cancela |
+| `DELETE /schedules/{id}` | token | Cancela, antes do início |
+| `PUT /schedules/{id}/rating` | token | Avalia `{stars}`, depois do fim |
 
-O token vai no header `Authorization: Bearer <token>`. Token inválido ou expirado recebe 401 também nas rotas públicas.
+O token vai no header `Authorization: Bearer <token>`. Token inválido, expirado ou anterior à última troca de senha recebe 401 também nas rotas públicas.
 
 Todo erro tem o mesmo formato:
 
@@ -71,11 +99,26 @@ Todo erro tem o mesmo formato:
 
 ## Regras que o cliente precisa conhecer
 
+- **Área do mapa**: `bbox=minLng,minLat,maxLng,maxLat` limita a busca à área visível e combina com os outros filtros. `lat` e `lng` são sempre a posição da pessoa, nunca o centro do mapa.
 - **`proximity_meters`** é `null` quando a busca não traz `lat` e `lng`, e sempre em `GET /establishments/{id}`.
-- **Tags** comparam todo o resultado filtrado, não só a página, e só existem com 2 ou mais estabelecimentos: `closer` (menor distância, exige localização), `best_price` (serviço mais barato) e `best_rating` (maior nota). Cada uma vai para um único estabelecimento; no empate, o de menor id.
-- **Limite de tentativas**: login e cadastro somam 10 requisições por minuto por IP; depois disso, 429 com `Retry-After`. Vale o IP da conexão, pois `X-Forwarded-For` é ignorado: atrás de um proxy, ou do Docker Desktop, todos os clientes dividem o mesmo limite. A contagem fica na memória de cada instância.
-- **CORS** não está configurado: o app nativo funciona, mas a versão web em outra origem será bloqueada pelo navegador até que ele seja liberado aqui.
+- **Tags** comparam todo o resultado filtrado, não só a página, e só existem com 2 ou mais estabelecimentos: `closer` (menor distância, exige localização), `best_price` (serviço mais barato) e `best_rating` (maior nota, só entre os avaliados). Cada uma vai para um único estabelecimento; no empate, o de menor id.
+- **`rating`** é a média das avaliações, com uma casa decimal, e é `null` quando `rating_count` é 0.
+- **Horários**: a availability devolve sempre 7 dias seguidos, a partir de hoje se ainda houver início futuro hoje, senão de amanhã. Os inícios são de hora em hora a partir da abertura de cada período de atendimento, desde que o serviço termine até o fim dele, e os que já passaram não aparecem. Dia com `times` vazio está fechado ou o serviço não cabe nele. `available: false` é horário ocupado no local ou, com token, na agenda da conta.
+- **Agendar** aceita só os inícios que a availability lista: fora deles, 400; ocupado, 409. `end_time` `0:00` é a meia-noite do fim do dia.
+- **Cancelar** só antes do início (`cancelable: true`); depois, 409. Repetir um cancelamento responde 204.
+- **Avaliar** só depois do fim (`state: "done"`); antes, 409. São de 1 a 5 estrelas, e avaliar de novo troca a nota.
+- **Recuperação de senha**: o código tem 8 dígitos, vale por 15 minutos e por 5 tentativas, e serve uma vez só. Sai no máximo um email por minuto para cada conta; um pedido antes disso também responde 202, sem reenviar. Código errado, vencido ou usado responde 400 com `fields.code`.
+- **Login com o Google**: `redirect_uri` é `nextserv://google` ou uma origem de `CORS_ALLOWED_ORIGINS` seguida de `/google`. `code_challenge` é o SHA-256 do `code_verifier` em base64url sem padding. A volta traz `code`, válido por 1 minuto, ou `error` com `access_denied` (a pessoa cancelou) ou `failed`.
+- **Contas com o mesmo email**: o login com o Google entra na conta que já existe, se o email for do Gmail ou do Google Workspace; com outro email, volta `error=failed`, porque o Google não garante que ele ainda é da pessoa. Se o email dela nunca foi confirmado, a senha é apagada e os tokens caem, porque outra pessoa pode tê-la criado; a recuperação de senha cria uma nova.
+- **Limite conhecido da recuperação**: quem sabe o email de alguém pode pedir códigos e errá-los de propósito, o que atrapalha a recuperação da pessoa, mas não dá acesso à conta.
+- Uma rota que depende de email ou do Google responde 503 quando o servidor não os tem configurados.
+- **Limite de tentativas**: login, cadastro, `password/forgot`, `password/reset` e `google/token` somam 10 requisições por minuto por IP; depois disso, 429 com `Retry-After`. Vale o IP da conexão, pois `X-Forwarded-For` é ignorado por padrão: sem `SERVER_FORWARD_HEADERS_STRATEGY=native`, atrás de um proxy, ou do Docker Desktop, todos os clientes dividem o mesmo limite. A contagem fica na memória de cada instância.
+- **CORS**: a versão web só funciona nas origens de `CORS_ALLOWED_ORIGINS`, com esquema e porta exatos; as demais recebem 403. O navegador pode ler `X-Total-Count` e `Retry-After`, e cookies não são aceitos. O app nativo não depende disso.
 - O corpo das requisições é limitado a 64 KB.
+
+## Horário de funcionamento
+
+Fica na tabela `opening_hours`, com um ou mais períodos por dia da semana (1 é segunda, 7 é domingo). Dia sem período é fechado, então um local novo só recebe agendamentos depois de ter os horários cadastrados. Quem fecha à meia-noite usa `closes_at` `24:00`; se passar dela, o resto entra como um período do dia seguinte.
 
 ## Módulos
 

@@ -15,7 +15,10 @@ public record EstablishmentResponse(
         String displayName,
         Address address,
         String category,
+        double latitude,
+        double longitude,
         BigDecimal rating,
+        @JsonProperty("rating_count") int ratingCount,
         List<String> tags,
         @JsonProperty("proximity_meters") Integer proximityMeters,
         List<ServiceResponse> services
@@ -35,7 +38,10 @@ public record EstablishmentResponse(
                 establishment.getDisplayName(),
                 establishment.getAddress(),
                 establishment.getCategory(),
-                establishment.getRating(),
+                establishment.getLatitude(),
+                establishment.getLongitude(),
+                establishment.getRatingCount() == 0 ? null : establishment.getRating(),
+                establishment.getRatingCount(),
                 tags,
                 proximityMeters,
                 establishment.getServices().stream()

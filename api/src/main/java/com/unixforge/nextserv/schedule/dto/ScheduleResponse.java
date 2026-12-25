@@ -19,7 +19,9 @@ public record ScheduleResponse(
         @JsonProperty("end_time") @JsonFormat(pattern = "H:mm") LocalTime endTime,
         ServiceResponse service,
         EstablishmentSummary establishment,
-        String state
+        String state,
+        boolean cancelable,
+        Integer stars
 ) {
 
     public record ServiceResponse(
@@ -38,7 +40,9 @@ public record ScheduleResponse(
                 new ServiceResponse(schedule.getServiceId(), schedule.getServiceName(), schedule.getServicePrice(),
                         String.valueOf(schedule.getServiceDurationMinutes())),
                 establishment,
-                schedule.getEndsAt().isAfter(now) ? "pending" : "done");
+                schedule.isDone(now) ? "done" : "pending",
+                schedule.getStartsAt().isAfter(now),
+                schedule.getStars());
     }
 
 }

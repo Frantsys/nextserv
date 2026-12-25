@@ -2,10 +2,12 @@ package com.unixforge.nextserv.shared;
 
 import com.unixforge.nextserv.IntegrationTest;
 import com.unixforge.nextserv.shared.security.CurrentUserId;
+import com.unixforge.nextserv.shared.security.TokenVersions;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.Valid;
 import org.apache.tomcat.util.http.InvalidParameterException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -43,6 +45,7 @@ import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -98,10 +101,15 @@ class WebErrorsAndSecurityTests extends IntegrationTest {
 
     }
 
-    private final UUID user = UUID.randomUUID();
+    private UUID user;
 
     @Autowired
     private JwtEncoder jwtEncoder;
+
+    @BeforeEach
+    void setUp() {
+        user = insertAccount("ana@x.com");
+    }
 
     @ParameterizedTest
     @ValueSource(strings = {"/v1/api/auth/me", "/v1/api/favorites", "/v1/api/schedules", "/actuator/env", "/qualquer"})
@@ -118,7 +126,9 @@ class WebErrorsAndSecurityTests extends IntegrationTest {
     @ParameterizedTest
     @CsvSource({
             "GET, /v1/api/establishments", "GET, /v1/api/establishments/1", "GET, /v1/api/establishments/1/availability",
-            "POST, /v1/api/auth/register", "POST, /v1/api/auth/login"})
+            "POST, /v1/api/auth/register", "POST, /v1/api/auth/login", "GET, /v1/api/auth/options",
+            "POST, /v1/api/auth/password/forgot", "POST, /v1/api/auth/password/reset",
+            "GET, /v1/api/auth/google/start", "GET, /v1/api/auth/google/callback", "POST, /v1/api/auth/google/token"})
     void publicRoutesPassWithoutToken(String method, String path) throws Exception {
         mvc.perform(request(method, URI.create(path)))
                 .andExpect(result -> assertThat(result.getResponse().getStatus()).isNotIn(401, 403, 500));
@@ -154,8 +164,11 @@ class WebErrorsAndSecurityTests extends IntegrationTest {
         SecretKey otherKey = new SecretKeySpec(new byte[32], "HmacSHA256");
         String otherSignature = sign(NimbusJwtEncoder.withSecretKey(otherKey).build(), user.toString());
         String notUuid = sign(jwtEncoder, "admin");
+        String withoutVersion = "Bearer " + jwtEncoder.encode(JwtEncoderParameters.from(JwtClaimsSet.builder()
+                .subject(user.toString()).expiresAt(Instant.now().plusSeconds(3600)).build())).getTokenValue();
+        String unknownAccount = bearer(UUID.randomUUID());
 
-        for (String token : new String[]{expired, tampered, none, otherSignature, notUuid, "Bearer lixo"}) {
+        for (String token : new String[]{expired, tampered, none, otherSignature, notUuid, withoutVersion, unknownAccount, "Bearer lixo"}) {
             for (String path : new String[]{"/probe/me", "/v1/api/establishments"}) {
                 expectError(mvc.perform(get(path).header("Authorization", token)), 401, "Token ausente, inválido ou expirado");
             }
@@ -208,12 +221,58 @@ class WebErrorsAndSecurityTests extends IntegrationTest {
                 .andExpect(content().string(not(containsString("detalhe-interno"))));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"GET", "POST", "PUT", "DELETE"})
+    void preflightPassesWithoutToken(String method) throws Exception {
+        for (String origin : new String[]{WEB_ORIGIN, "http://localhost:8081"}) {
+            mvc.perform(preflight(origin, method)).andExpect(status().isOk())
+                    .andExpect(header().string("Access-Control-Allow-Origin", origin))
+                    .andExpect(header().string("Access-Control-Allow-Methods", containsString(method)))
+                    .andExpect(header().string("Access-Control-Allow-Headers", "authorization, content-type"))
+                    .andExpect(header().doesNotExist("Access-Control-Allow-Credentials"));
+        }
+    }
+
+    @Test
+    void otherOriginsAreRefused() throws Exception {
+        String other = "https://outro.example";
+
+        mvc.perform(preflight(other, "GET")).andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+        mvc.perform(authorized(get("/probe/me")).header("Origin", other)).andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
+
+    @Test
+    void responsesAndErrorsCarryCorsHeaders() throws Exception {
+        expectCors(get("/probe/me"), 401);
+        expectCors(get("/probe/me").header("Authorization", "Bearer lixo"), 401);
+        expectCors(authorized(get("/probe/me")), 200);
+        expectCors(authorized(get("/probe/1?day=2030-01-01")), 400);
+        expectCors(authorized(get("/nada")), 404);
+        expectCors(authorized(get("/probe/limited")), 429);
+        expectCors(authorized(get("/probe/boom")), 500);
+    }
+
+    private static MockHttpServletRequestBuilder preflight(String origin, String method) {
+        return options("/v1/api/favorites").header("Origin", origin)
+                .header("Access-Control-Request-Method", method)
+                .header("Access-Control-Request-Headers", "authorization, content-type");
+    }
+
+    private void expectCors(MockHttpServletRequestBuilder request, int status) throws Exception {
+        mvc.perform(request.header("Origin", WEB_ORIGIN)).andExpect(status().is(status))
+                .andExpect(header().string("Access-Control-Allow-Origin", WEB_ORIGIN))
+                .andExpect(header().string("Access-Control-Expose-Headers", "X-Total-Count, Retry-After"));
+    }
+
     private static String base64(String text) {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(text.getBytes(StandardCharsets.UTF_8));
     }
 
     private static String sign(JwtEncoder encoder, String subject) {
-        JwtClaimsSet claims = JwtClaimsSet.builder().subject(subject).expiresAt(Instant.now().plusSeconds(3600)).build();
+        JwtClaimsSet claims = JwtClaimsSet.builder().subject(subject).expiresAt(Instant.now().plusSeconds(3600))
+                .claim(TokenVersions.CLAIM, 0).build();
 
         return "Bearer " + encoder.encode(JwtEncoderParameters.from(claims)).getTokenValue();
     }

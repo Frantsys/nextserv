@@ -9,6 +9,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -25,12 +26,32 @@ public class Account {
 
     private String email;
 
+    // Nulo na conta criada pelo Google
     private String passwordHash;
+
+    private String googleSub;
+
+    private boolean emailVerified;
+
+    private int tokenVersion;
+
+    private String resetCodeHash;
+
+    private int resetCodeAttempts;
+
+    private Instant resetCodeSentAt;
 
     public Account(String username, String email, String passwordHash) {
         this.username = username;
         this.email = email;
         this.passwordHash = passwordHash;
+    }
+
+    public static Account fromGoogle(String username, String email, String googleSub) {
+        Account account = new Account(username, email, null);
+        account.googleSub = googleSub;
+        account.emailVerified = true;
+        return account;
     }
 
 }

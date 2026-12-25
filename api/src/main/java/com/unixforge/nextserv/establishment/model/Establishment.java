@@ -14,7 +14,6 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
-/** As coordenadas não são mapeadas: só a consulta de {@code EstablishmentSearch} as usa. */
 @Entity
 @Immutable
 @Table(name = "establishments")
@@ -33,7 +32,14 @@ public class Establishment {
     @Embedded
     private Address address;
 
+    private double latitude;
+
+    private double longitude;
+
+    /** Só vale com {@code ratingCount} maior que zero. */
     private BigDecimal rating;
+
+    private int ratingCount;
 
     @OneToMany
     @JoinColumn(name = "establishment_id")

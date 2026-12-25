@@ -1,12 +1,14 @@
 package com.unixforge.nextserv.shared.config;
 
+import com.unixforge.nextserv.shared.security.TokenVersions;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
-import org.springframework.security.oauth2.jwt.JwtClaimNames;
-import org.springframework.security.oauth2.jwt.JwtClaimValidator;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
@@ -40,20 +42,26 @@ public class JwtConfig {
     }
 
     @Bean
-    public JwtDecoder jwtDecoder(SecretKey jwtKey) {
+    public JwtDecoder jwtDecoder(SecretKey jwtKey, TokenVersions versions) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(jwtKey).macAlgorithm(MacAlgorithm.HS256).build();
-        // O subject é o id da conta: fora do formato o token é inválido (401), e não um erro interno no CurrentUserId
-        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(JwtValidators.createDefault(),
-                new JwtClaimValidator<String>(JwtClaimNames.SUB, JwtConfig::isUuid)));
+        // Além da validade, o padrão exige o tipo JWT, o que recusa os tokens internos do login com o Google
+        decoder.setJwtValidator(JwtValidators.createDefaultWithValidators(jwt -> isCurrent(jwt, versions)
+                ? OAuth2TokenValidatorResult.success()
+                : OAuth2TokenValidatorResult.failure(new OAuth2Error(OAuth2ErrorCodes.INVALID_TOKEN))));
         return decoder;
     }
 
-    private static boolean isUuid(String subject) {
+    /** Se a conta ainda existe e não trocou de senha depois de o token ser emitido. */
+    private static boolean isCurrent(Jwt jwt, TokenVersions versions) {
+        UUID accountId;
         try {
-            return subject != null && UUID.fromString(subject) != null;
+            accountId = UUID.fromString(String.valueOf(jwt.getSubject()));
         } catch (IllegalArgumentException ex) {
             return false;
         }
+
+        return jwt.getClaim(TokenVersions.CLAIM) instanceof Number version
+                && versions.findTokenVersion(accountId).filter(current -> current == version.longValue()).isPresent();
     }
 
 }
