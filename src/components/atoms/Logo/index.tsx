@@ -1,6 +1,6 @@
 import { Txt } from "@/components/atoms/Txt";
 import { assets, colors, typography } from "@/theme";
-import { useDesktop } from "@/useDesktop";
+import { useDesktop } from "@/hooks/useDesktop";
 import { Image } from "expo-image";
 import { StyleSheet, View } from "react-native";
 

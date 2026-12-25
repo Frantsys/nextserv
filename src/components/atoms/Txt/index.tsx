@@ -1,6 +1,6 @@
 import { Text, TextProps } from "react-native";
 import { colors, typography } from "@/theme";
-import { useDesktop } from "@/useDesktop";
+import { useDesktop } from "@/hooks/useDesktop";
 
 export type TextVariant = keyof typeof typography.mobile;
 

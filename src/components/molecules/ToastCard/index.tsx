@@ -1,8 +1,8 @@
 import { IconButton } from "@/components/atoms/IconButton";
 import { Txt } from "@/components/atoms/Txt";
 import { colors, shadows } from "@/theme";
-import { ToastType } from "@/toast";
-import { useDesktop } from "@/useDesktop";
+import { ToastType } from "@/utils/toast";
+import { useDesktop } from "@/hooks/useDesktop";
 import { CircleAlert, CircleCheck, Info, LucideIcon, X } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 import Toast, { ToastConfigParams } from "react-native-toast-message";

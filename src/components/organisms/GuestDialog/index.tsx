@@ -1,4 +1,4 @@
-import { ReturnParams } from "@/auth";
+import { ReturnParams } from "@/services/auth";
 import { Dialog } from "@/components/molecules/Dialog";
 import { useRouter } from "expo-router";
 

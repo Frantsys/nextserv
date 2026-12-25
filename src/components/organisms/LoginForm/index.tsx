@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { LockIcon, MailIcon } from "lucide-react-native";
-import { useAuthFlow, useAuthOptions, useSubmit } from "@/auth";
+import { useAuthFlow, useAuthOptions } from "@/services/auth";
+import { useSubmit } from "@/hooks/useSubmit";
 import { Button } from "@/components/atoms/Button";
-import { AuthAlternatives } from "@/components/molecules/AuthAlternatives";
+import { AuthAlternatives } from "@/components/organisms/AuthAlternatives";
 import { InputGroup } from "@/components/molecules/InputGroup";
 import { Notice } from "@/components/molecules/Notice";
-import { validateLogin } from "@/validation";
+import { validateLogin } from "@/utils/validation";
 
 export function LoginForm() {
     const auth = useAuthFlow();

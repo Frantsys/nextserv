@@ -1,4 +1,3 @@
-import { ApiError } from "@/api";
 import { EmptyState } from "@/components/molecules/EmptyState";
 import { Notice } from "@/components/molecules/Notice";
 import { WifiOff } from "lucide-react-native";
@@ -6,7 +5,7 @@ import { WifiOff } from "lucide-react-native";
 const TITLE = "Não foi possível buscar";
 
 type LoadErrorProps = {
-    error: ApiError
+    error: { message: string }
     onRetry: () => void
     /** Em aviso, para quando ainda há o que mostrar na tela. */
     compact?: boolean

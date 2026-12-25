@@ -1,0 +1,106 @@
+import { Button } from "@/components/atoms/Button";
+import { Chip } from "@/components/atoms/Chip";
+import { IconButton } from "@/components/atoms/IconButton";
+import { Txt } from "@/components/atoms/Txt";
+import { InputGroup } from "@/components/molecules/InputGroup";
+import { colors } from "@/theme";
+import { MAX_PERIODS_PER_DAY, PeriodForm, maskTime, newPeriod } from "@/utils/placeForm";
+import { X } from "lucide-react-native";
+import { StyleSheet, View } from "react-native";
+
+type DayHoursProps = {
+    /** "Segunda-feira" */
+    day: string
+    periods: PeriodForm[]
+    onChange: (periods: PeriodForm[]) => void
+    /** Repete este dia nos outros dias abertos. */
+    onCopy?: () => void
+    /** Erro de cada período, na ordem deles. */
+    errors: { opens?: string; closes?: string }[]
+}
+
+/** Aberto ou fechado e os períodos de um dia. Dois períodos fazem uma pausa entre eles. */
+export function DayHours({ day, periods, onChange, onCopy, errors }: DayHoursProps) {
+    const open = periods.length > 0;
+    const color = open ? colors.white["DEFAULT"] : colors.foreground["DEFAULT"];
+    const change = (index: number, changes: Partial<PeriodForm>) =>
+        onChange(periods.map((period, i) => (i === index ? { ...period, ...changes } : period)));
+
+    return (
+        <View style={styles.day} role="group" aria-label={day}>
+            <View style={styles.row}>
+                <Txt variant="h3" level={3} style={styles.fill}>{day}</Txt>
+                <Chip
+                    selected={open}
+                    onPress={() => onChange(open ? [] : [newPeriod()])}
+                    accessibilityLabel={`${day} aberto`}
+                    style={styles.chip}
+                >
+                    <Txt variant="label" color={color}>{open ? "Aberto" : "Fechado"}</Txt>
+                </Chip>
+            </View>
+            {periods.map(({ opens, closes }, i) => {
+                const error = errors[i].opens ?? errors[i].closes;
+                const which = periods.length > 1 ? `, período ${i + 1}` : "";
+                return (
+                    <View key={i} style={styles.period}>
+                        <View style={styles.row}>
+                            <View style={styles.fill}>
+                                <InputGroup hideLabel label={`${day}, abre às${which}`} placeholder="08:00" keyboardType="number-pad" value={opens} onChangeText={(text) => change(i, { opens: maskTime(text) })} error={errors[i].opens} showError={false} />
+                            </View>
+                            <Txt>às</Txt>
+                            <View style={styles.fill}>
+                                <InputGroup hideLabel label={`${day}, fecha às${which}`} placeholder="18:00" keyboardType="number-pad" value={closes} onChangeText={(text) => change(i, { closes: maskTime(text) })} error={errors[i].closes} showError={false} />
+                            </View>
+                            {periods.length > 1 && (
+                                <IconButton icon={X} label={`Remover período ${i + 1} de ${day}`} onPress={() => onChange(periods.filter((_, j) => j !== i))} />
+                            )}
+                        </View>
+                        {error && (
+                            <View accessibilityRole="alert">
+                                <Txt variant="bodySm" color={colors.destructive["DEFAULT"]}>{error}</Txt>
+                            </View>
+                        )}
+                    </View>
+                );
+            })}
+            {open && (
+                <View style={styles.actions}>
+                    {periods.length < MAX_PERIODS_PER_DAY && (
+                        <Button variant="text" label="Adicionar período" accessibilityLabel={`Adicionar período em ${day}`} onPress={() => onChange([...periods, { opens: "", closes: "" }])} />
+                    )}
+                    {onCopy && <Button variant="text" label="Repetir nos outros dias abertos" onPress={onCopy} />}
+                </View>
+            )}
+        </View>
+    );
+}
+
+const styles = StyleSheet.create({
+    day: {
+        gap: 12,
+    },
+    row: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+    },
+    fill: {
+        flex: 1,
+        minWidth: 0,
+    },
+    chip: {
+        height: 44,
+        minWidth: 104,
+        paddingHorizontal: 16,
+        borderRadius: 32,
+    },
+    period: {
+        gap: 6,
+    },
+    actions: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 8,
+    },
+});

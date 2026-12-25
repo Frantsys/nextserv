@@ -1,7 +1,7 @@
 import { Button, ButtonVariant } from "@/components/atoms/Button";
 import { Txt } from "@/components/atoms/Txt";
 import { colors } from "@/theme";
-import { useDesktop } from "@/useDesktop";
+import { useDesktop } from "@/hooks/useDesktop";
 import { ReactNode } from "react";
 import { Modal, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";

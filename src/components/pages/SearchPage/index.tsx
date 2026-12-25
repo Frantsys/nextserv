@@ -1,0 +1,151 @@
+import { useEffect, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
+import { Heart, SearchX, Store } from "lucide-react-native";
+import { Button } from "@/components/atoms/Button";
+import { Chip } from "@/components/atoms/Chip";
+import { Txt } from "@/components/atoms/Txt";
+import { EmptyState } from "@/components/molecules/EmptyState";
+import { SearchControls } from "@/components/molecules/SearchControls";
+import { EstablishmentList } from "@/components/organisms/EstablishmentList";
+import { GuestDialog } from "@/components/organisms/GuestDialog";
+import { pinOf } from "@/components/organisms/Map/shared";
+import { MapLayout } from "@/components/templates/MapLayout";
+import { Bbox, useEstablishments } from "@/services/establishments";
+import { useLocation } from "@/hooks/useLocation";
+import { useSignedIn } from "@/services/session";
+import { colors } from "@/theme";
+import { showToast } from "@/utils/toast";
+
+const DEBOUNCE_MS = 300;
+
+export function SearchPage() {
+    const router = useRouter();
+    const signedIn = useSignedIn();
+    const [text, setText] = useState("");
+    const [query, setQuery] = useState("");
+    const [hoveredId, setHoveredId] = useState<string | null>(null);
+    const [favoritesChip, setFavoritesChip] = useState(false);
+    const [askLogin, setAskLogin] = useState(false);
+    const { granted, coords, request } = useLocation();
+    // área que a pessoa escolheu no mapa, e a que ela está vendo desde que o moveu
+    const [area, setArea] = useState<Bbox | null>(null);
+    const [seen, setSeen] = useState<Bbox | null>(null);
+    const [frames, setFrames] = useState(0);
+
+    const onlyFavorites = signedIn && favoritesChip;
+    // não espera o GPS: a lista aparece sem distância e se atualiza quando a posição chega
+    const search =
+        useEstablishments({ query, coords, favorites: onlyFavorites, area }, granted !== null);
+    const { items, total } = search;
+    const chipColor = onlyFavorites ? colors.white["DEFAULT"] : colors.foreground["DEFAULT"];
+
+    useEffect(() => {
+        const timer = setTimeout(() => setQuery(text.trim()), DEBOUNCE_MS);
+        return () => clearTimeout(timer);
+    }, [text]);
+
+    function searchEverywhere() {
+        setArea(null);
+        setSeen(null);
+        setFrames((count) => count + 1);
+    }
+
+    async function locate() {
+        if (!(await request())) return;
+        searchEverywhere();
+        showToast("info", "Mostrando a distância de cada local até você.");
+    }
+
+    return (
+        <>
+            <MapLayout
+                pins={(items ?? []).map((item) => pinOf(item, item.id === hoveredId))}
+                you={coords}
+                // com uma área escolhida, o mapa fica onde a pessoa o pôs; buscando, espera os resultados
+                fit={!area && !!items}
+                frameKey={frames}
+                onPinPress={(id) => router.push({ pathname: "/establishment/[id]", params: { id } })}
+                onMove={setSeen}
+                mapAction={seen && (
+                    <Button variant="outline" label="Buscar nesta área" onPress={() => {
+                        setArea(seen);
+                        setSeen(null);
+                    }} />
+                )}
+                mapHeight={260}
+                hasTabBar
+                controls={<SearchControls value={text} onChange={setText} onLocate={locate} />}
+            >
+                <View style={styles.titleRow}>
+                    <View accessibilityLiveRegion="polite" style={styles.title}>
+                        {total > 0 && (
+                            <Txt variant="h1" level={1}>{total} {total === 1 ? "resultado" : "resultados"}</Txt>
+                        )}
+                    </View>
+                    <Chip
+                        selected={onlyFavorites}
+                        onPress={() => (signedIn ? setFavoritesChip(!favoritesChip) : setAskLogin(true))}
+                        accessibilityLabel="Mostrar só favoritos"
+                        style={styles.chip}
+                    >
+                        <Heart size={20} color={chipColor} fill={onlyFavorites ? chipColor : "none"} />
+                        <Txt variant="label" color={chipColor}>Favoritos</Txt>
+                    </Chip>
+                </View>
+                {area && <Button variant="text" label="Buscar em todo lugar" onPress={searchEverywhere} />}
+                <EstablishmentList
+                    search={search}
+                    onHover={setHoveredId}
+                    level={1}
+                    empty={query ? (
+                        <EmptyState
+                            icon={SearchX}
+                            level={1}
+                            title="Nenhum local encontrado"
+                            text={`Não achamos nada para "${query}". Tente outro serviço ou local.`}
+                            action={{ label: "Limpar busca", onPress: () => setText("") }}
+                        />
+                    ) : area ? (
+                        <EmptyState icon={SearchX} level={1} title="Nenhum local nesta área" text="Mova o mapa ou busque em todo lugar." />
+                    ) : onlyFavorites ? (
+                        <EmptyState
+                            icon={Heart}
+                            level={1}
+                            title="Você ainda não tem favoritos"
+                            text="Toque no coração de um local para salvar aqui."
+                            action={{ label: "Ver todos os locais", onPress: () => setFavoritesChip(false) }}
+                        />
+                    ) : (
+                        <EmptyState icon={Store} level={1} title="Nenhum local por aqui ainda" />
+                    )}
+                />
+            </MapLayout>
+            <GuestDialog
+                visible={askLogin}
+                title="Entre para salvar favoritos"
+                text="Seus favoritos ficam salvos na sua conta."
+                returnTo={{ next: "search" }}
+                onClose={() => setAskLogin(false)}
+            />
+        </>
+    );
+}
+
+const styles = StyleSheet.create({
+    titleRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+    },
+    title: {
+        flex: 1,
+    },
+    chip: {
+        height: 44,
+        flexDirection: "row",
+        gap: 8,
+        paddingHorizontal: 16,
+        borderRadius: 32,
+    },
+});

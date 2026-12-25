@@ -3,10 +3,12 @@ import { Stack } from "expo-router";
 import * as SplashScreen from 'expo-splash-screen';
 import Toast from 'react-native-toast-message';
 import { View, ActivityIndicator, Text, StyleSheet } from "react-native";
+// cedo, para a trava de saída ouvir o navegador antes do Expo Router
+import "@/hooks/useLeaveGuard";
 import { toastConfig } from "@/components/molecules/ToastCard";
-import { loadSession, useSessionLoaded } from "@/session";
+import { loadSession, useSessionLoaded } from "@/services/session";
 import { colors, fonts } from "@/theme";
-import { useDesktop } from "@/useDesktop";
+import { useDesktop } from "@/hooks/useDesktop";
 
 import {
   useFonts,
@@ -101,6 +103,21 @@ export default function RootLayout() {
       <Stack.Screen
         name="account"
         options={{ title: "Conta", headerShown: false }}
+      />
+
+      <Stack.Screen
+        name="places/index"
+        options={{ title: "Meus locais", headerShown: false }}
+      />
+
+      <Stack.Screen
+        name="places/new"
+        options={{ title: "Cadastrar local", headerShown: false }}
+      />
+
+      <Stack.Screen
+        name="places/[id]"
+        options={{ title: "Editar local", headerShown: false }}
       />
 
       <Stack.Screen

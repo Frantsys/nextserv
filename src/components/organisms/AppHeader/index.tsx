@@ -1,7 +1,7 @@
 import { Button } from "@/components/atoms/Button";
 import { Logo } from "@/components/atoms/Logo";
 import { Txt } from "@/components/atoms/Txt";
-import { useSignedIn } from "@/session";
+import { useSignedIn } from "@/services/session";
 import { colors } from "@/theme";
 import { usePathname, useRouter } from "expo-router";
 import { CalendarDays, House, Search } from "lucide-react-native";

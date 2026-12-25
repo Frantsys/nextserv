@@ -1,23 +1,25 @@
 import { useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
-import { useRouter } from "expo-router";
-import { CalendarDays, ChevronLeft, CircleCheck, Clock, MapPin, Store, X } from "lucide-react-native";
+import { ChevronLeft, Store, X } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ApiError } from "@/api";
+import { ApiError } from "@/services/api";
 import { Button } from "@/components/atoms/Button";
 import { Chip } from "@/components/atoms/Chip";
 import { IconButton } from "@/components/atoms/IconButton";
+import { IconTile } from "@/components/atoms/IconTile";
 import { Txt } from "@/components/atoms/Txt";
 import { LoadError } from "@/components/molecules/LoadError";
 import { Notice } from "@/components/molecules/Notice";
+import { BookingCreated } from "@/components/organisms/BookingCreated";
 import { GuestDialog } from "@/components/organisms/GuestDialog";
-import { formatAddress, formatDay, formatPrice, formatTimeRange } from "@/format";
-import { WEEK_SHORT, addMinutes, createSchedule, useAvailability } from "@/schedules";
-import { useSignedIn } from "@/session";
+import { formatDay, formatPrice, formatTimeRange } from "@/utils/format";
+import { WEEK_SHORT, addMinutes } from "@/utils/dates";
+import { createSchedule, useAvailability } from "@/services/schedules";
+import { useSignedIn } from "@/services/session";
 import { colors, shadows } from "@/theme";
-import { showToast } from "@/toast";
+import { showToast } from "@/utils/toast";
 import { EstablishmentSearchResultDto, Schedule, ServiceDto } from "@/types";
-import { useDesktop } from "@/useDesktop";
+import { useDesktop } from "@/hooks/useDesktop";
 
 const subtle = colors.subtle_foreground["DEFAULT"];
 const white = colors.white["DEFAULT"];
@@ -107,9 +109,7 @@ export function Booking({ item, service, initialDay, initialTime, onClose }: Boo
                 </View>
 
                 <View style={styles.summary}>
-                    <View style={styles.icon}>
-                        <Store size={24} color={colors.primary["DEFAULT"]} />
-                    </View>
+                    <IconTile icon={Store} />
                     <View style={styles.fill}>
                         <Txt variant="h3">{service.name} · {service.duration_minutes} min · {formatPrice(service.price)}</Txt>
                         <Txt variant="bodySm" color={subtle}>{item.displayName}</Txt>
@@ -216,54 +216,6 @@ export function Booking({ item, service, initialDay, initialTime, onClose }: Boo
     );
 }
 
-function BookingCreated({ schedule, item }: { schedule: Schedule; item: EstablishmentSearchResultDto }) {
-    const router = useRouter();
-    const desktop = useDesktop();
-    const insets = useSafeAreaInsets();
-    const rows = [
-        { icon: CalendarDays, text: formatDay(schedule.day) },
-        { icon: Clock, text: formatTimeRange(schedule) },
-        { icon: MapPin, text: `${formatAddress(item.address)}, ${item.address.city}` },
-    ];
-
-    return (
-        <ScrollView
-            style={desktop ? styles.scrollDesktop : styles.screen}
-            contentContainerStyle={[
-                styles.created,
-                !desktop && { flexGrow: 1, paddingTop: insets.top + 96, paddingBottom: Math.max(insets.bottom, 34) + 16 },
-            ]}
-        >
-            <View style={styles.createdHeader} accessibilityLiveRegion="polite">
-                <CircleCheck size={64} strokeWidth={1.25} color={colors.green_accent["DEFAULT"]} />
-                <Txt variant={desktop ? "h2" : "h1"} level={desktop ? 2 : 1}>Agendamento criado</Txt>
-            </View>
-            <View style={styles.receipt}>
-                <View>
-                    <Txt variant="h3">{schedule.service.name}</Txt>
-                    <Txt variant="bodySm" color={subtle}>{item.displayName}</Txt>
-                </View>
-                <View style={styles.divider} />
-                {rows.map(({ icon: Icon, text }) => (
-                    <View key={text} style={styles.receiptRow}>
-                        <Icon size={20} color={subtle} />
-                        <Txt style={styles.fill}>{text}</Txt>
-                    </View>
-                ))}
-                <View style={styles.divider} />
-                <Txt variant="h3">{formatPrice(schedule.service.price)}</Txt>
-            </View>
-            <View style={[styles.createdActions, !desktop && styles.bottom]}>
-                <Button
-                    label="Ver na agenda"
-                    onPress={() => router.dismissTo({ pathname: "/(tabs)/schedule", params: { day: schedule.day, created: schedule.id } })}
-                />
-                <Button variant="outline" label="Voltar ao início" onPress={() => router.dismissTo("/(tabs)/home")} />
-            </View>
-        </ScrollView>
-    );
-}
-
 const styles = StyleSheet.create({
     container: {
         flexShrink: 1,
@@ -297,14 +249,6 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
-    },
-    icon: {
-        width: 48,
-        height: 48,
-        borderRadius: 12,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: colors.primary_soft["DEFAULT"],
     },
     section: {
         gap: 12,
@@ -343,38 +287,5 @@ const styles = StyleSheet.create({
     },
     confirm: {
         width: 186,
-    },
-    created: {
-        gap: 32,
-        paddingHorizontal: 24,
-        paddingTop: 32,
-        paddingBottom: 24,
-    },
-    createdHeader: {
-        alignItems: "center",
-        gap: 20,
-    },
-    receipt: {
-        gap: 12,
-        padding: 15,
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: colors.border["80"],
-        boxShadow: shadows.card,
-    },
-    receiptRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-    },
-    divider: {
-        height: 1,
-        backgroundColor: colors.border["80"],
-    },
-    createdActions: {
-        gap: 12,
-    },
-    bottom: {
-        marginTop: "auto",
     },
 });

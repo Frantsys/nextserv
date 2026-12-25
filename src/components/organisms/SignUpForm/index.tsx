@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { UserRound, MailIcon, LockIcon } from "lucide-react-native";
-import { useAuthFlow, useSubmit } from "@/auth";
+import { useAuthFlow } from "@/services/auth";
+import { useSubmit } from "@/hooks/useSubmit";
 import { Button } from "@/components/atoms/Button";
-import { AuthAlternatives } from "@/components/molecules/AuthAlternatives";
+import { AuthAlternatives } from "@/components/organisms/AuthAlternatives";
 import { InputGroup } from "@/components/molecules/InputGroup";
 import { Notice } from "@/components/molecules/Notice";
-import { MIN_PASSWORD, validateSignUp } from "@/validation";
+import { MIN_PASSWORD, validateSignUp } from "@/utils/validation";
 
 export function SignUpForm() {
     const auth = useAuthFlow();
@@ -13,7 +14,7 @@ export function SignUpForm() {
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [confirm, setConfirm] = useState("");
-    const { errors, notice, sending, submit } = useSubmit("Não foi possível cadastrar");
+    const { errors, notice, sending, submit } = useSubmit("Não foi possível cadastrar", "email");
 
     const signUp = () => submit(
         validateSignUp(username, email, password, confirm),

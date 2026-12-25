@@ -1,5 +1,5 @@
-import { Bbox } from "@/establishments";
-import { Coords } from "@/location";
+import { Bbox } from "@/services/establishments";
+import { Coords } from "@/hooks/useLocation";
 import { EstablishmentSearchResultDto } from "@/types";
 
 export type MapPin = Coords & { id: string; name: string; selected?: boolean };
@@ -13,7 +13,11 @@ export type Cover = { top: number; right: number; bottom: number; left: number }
 export type MapProps = {
     pins: MapPin[]
     you: Coords | null
+    /** Enquadra só este ponto, sem desenhá-lo. */
+    around?: Coords | null
     cover: Cover
+    /** Falso só mostra o mapa, sem mover nem aproximar. */
+    interactive?: boolean
     /** Falso deixa o mapa onde a pessoa o pôs, mesmo que os pinos mudem. */
     fit?: boolean
     /** Mudar o valor enquadra de novo. */

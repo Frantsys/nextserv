@@ -3,7 +3,7 @@ import { CalendarDays, House, Search } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 import { AppHeader } from "@/components/organisms/AppHeader";
 import { TabBar } from "@/components/organisms/TabBar";
-import { useDesktop } from "@/useDesktop";
+import { useDesktop } from "@/hooks/useDesktop";
 
 export default function TabsLayout() {
     const desktop = useDesktop();

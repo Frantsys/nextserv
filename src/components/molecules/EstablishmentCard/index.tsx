@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import { useRouter } from "expo-router";
 import { Heart, MapPin, Star, Store } from "lucide-react-native";
 import { Badge } from "@/components/atoms/Badge";
+import { IconTile } from "@/components/atoms/IconTile";
+import { Skeleton } from "@/components/atoms/Skeleton";
 import { Txt } from "@/components/atoms/Txt";
-import { formatAddress, formatDistance, formatPrice, formatRating } from "@/format";
+import { formatAddress, formatDistance, formatPrice, formatRating } from "@/utils/format";
 import { colors, shadows } from "@/theme";
 import { EstablishmentSearchResultDto } from "@/types";
 
@@ -13,12 +14,12 @@ const subtle = colors.subtle_foreground["DEFAULT"];
 type EstablishmentCardProps = {
     item: EstablishmentSearchResultDto
     favorite: boolean
+    onOpen: () => void
     /** Mouse sobre o card, para destacar o pino no mapa. */
     onHoverChange?: (hovered: boolean) => void
 }
 
-export function EstablishmentCard({ item, favorite, onHoverChange }: EstablishmentCardProps) {
-    const router = useRouter();
+export function EstablishmentCard({ item, favorite, onOpen, onHoverChange }: EstablishmentCardProps) {
     const [hovered, setHovered] = useState(false);
     const price = item.services.length > 0 && formatPrice(Math.min(...item.services.map((service) => service.price)));
     const distance = item.proximity_meters !== null && formatDistance(item.proximity_meters);
@@ -30,7 +31,7 @@ export function EstablishmentCard({ item, favorite, onHoverChange }: Establishme
 
     return (
         <Pressable
-            onPress={() => router.push({ pathname: "/establishment/[id]", params: { id: item.id } })}
+            onPress={onOpen}
             onHoverIn={() => hover(true)}
             onHoverOut={() => hover(false)}
             accessibilityRole="button"
@@ -46,9 +47,7 @@ export function EstablishmentCard({ item, favorite, onHoverChange }: Establishme
             style={({ pressed }) => [styles.card, hovered && styles.hovered, pressed && styles.pressed]}
         >
             <View style={styles.row}>
-                <View style={styles.icon}>
-                    <Store size={24} color={colors.primary["DEFAULT"]} />
-                </View>
+                <IconTile icon={Store} />
                 <View style={styles.main}>
                     <View style={styles.name}>
                         <Txt variant="h3" numberOfLines={1} style={styles.shrink}>{item.displayName}</Txt>
@@ -94,18 +93,18 @@ function EstablishmentCardSkeleton() {
     return (
         <View style={[styles.card, styles.skeleton]}>
             <View style={styles.row}>
-                <View style={[styles.icon, styles.block]} />
+                <Skeleton width={48} height={48} radius={12} />
                 <View style={[styles.main, styles.blocks]}>
-                    <View style={[styles.block, { width: 96, height: 16 }]} />
-                    <View style={[styles.block, { width: 80, height: 12 }]} />
+                    <Skeleton width={96} height={16} />
+                    <Skeleton width={80} height={12} />
                 </View>
                 <View style={[styles.price, styles.blocks]}>
-                    <View style={[styles.block, { width: 64, height: 12 }]} />
-                    <View style={[styles.block, { width: 72, height: 16 }]} />
+                    <Skeleton width={64} height={12} />
+                    <Skeleton width={72} height={16} />
                 </View>
             </View>
-            <View style={[styles.block, { width: "60%", height: 12 }]} />
-            <View style={[styles.block, { width: "45%", height: 20 }]} />
+            <Skeleton width="60%" height={12} />
+            <Skeleton width="45%" height={20} />
         </View>
     );
 }
@@ -132,14 +131,6 @@ const styles = StyleSheet.create({
         flexDirection: "row",
         alignItems: "center",
         gap: 12,
-    },
-    icon: {
-        width: 48,
-        height: 48,
-        borderRadius: 12,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: colors.primary_soft["DEFAULT"],
     },
     main: {
         flex: 1,
@@ -174,9 +165,5 @@ const styles = StyleSheet.create({
     },
     blocks: {
         gap: 8,
-    },
-    block: {
-        borderRadius: 4,
-        backgroundColor: colors.selected["DEFAULT"],
     },
 });

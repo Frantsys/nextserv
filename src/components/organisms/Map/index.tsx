@@ -8,13 +8,13 @@ import { BRAZIL, BRAZIL_FRAME, MAP_STYLE, MapProps, frameOf, framePadding, visib
 const blue = colors.primary["DEFAULT"];
 
 /** Android e iOS. A versão web fica em index.web.tsx. */
-export function Map({ pins, you, cover, fit = true, frameKey, onPinPress, onMove }: MapProps) {
+export function Map({ pins, you, around, cover, interactive = true, fit = true, frameKey, onPinPress, onMove }: MapProps) {
     const camera = useRef<CameraRef>(null);
     const [size, setSize] = useState<{ width: number; height: number } | null>(null);
     const [ready, setReady] = useState(false);
     const framed = useRef(false);
 
-    const frame = frameOf(pins, you).join();
+    const frame = (around ? frameOf([around], null) : frameOf(pins, you)).join();
     const { top, right, bottom, left } = cover;
     const measured = size !== null;
     useEffect(() => {
@@ -36,6 +36,10 @@ export function Map({ pins, you, cover, fit = true, frameKey, onPinPress, onMove
             <NativeMap
                 mapStyle={MAP_STYLE}
                 // o norte fica sempre para cima, e a área visível é um retângulo
+                dragPan={interactive}
+                touchZoom={interactive}
+                doubleTapZoom={interactive}
+                doubleTapHoldZoom={interactive}
                 touchRotate={false}
                 touchPitch={false}
                 compass={false}

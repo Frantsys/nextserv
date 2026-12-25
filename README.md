@@ -34,25 +34,38 @@ App mobile e web para encontrar estabelecimentos próximos e agendar serviços. 
 
 ```
 src/
-├── app/                 páginas (rotas do Expo Router)
-├── components/          componentes no padrão Atomic Design
-│   ├── atoms/           Txt, Button, IconButton, Chip, Badge, Logo, Pin
-│   ├── molecules/       InputGroup, EstablishmentCard, ScheduleItem, Dialog, Notice, EmptyState...
-│   ├── organisms/       LoginForm, SignUpForm, Booking, Calendar, Map, AppHeader, TabBar...
-│   └── templates/       EntryLayout (azul + formulário), MapLayout (mapa + painéis)
-├── api.ts               chamadas à API e seus erros
-├── useQuery.ts          busca de dados das telas
-├── auth.ts, google.ts, session.ts  login, cadastro, visitante e token
-├── establishments.ts, favorites.ts, schedules.ts   locais, favoritos e agendamentos
-├── location.ts          localização do aparelho
-├── format.ts            preço, distância, datas e horários
+├── app/                 rotas do Expo Router: cada arquivo só aponta para a sua página
+├── components/          Atomic Design
+│   ├── atoms/           Txt, Button, IconButton, IconTile, Chip, Divider, Skeleton, Pin...
+│   ├── molecules/       InputGroup, EstablishmentCard, ServiceItem, DayHours, Dialog, Notice...
+│   ├── organisms/       LoginForm, PlaceForm, LocationPicker, EstablishmentList, Booking, Map, AppHeader...
+│   ├── templates/       EntryLayout, MapLayout, PanelLayout, AgendaLayout
+│   └── pages/           HomePage, SearchPage, SchedulePage, PlacesPage, PlacePage...
+├── services/            chamadas à API, sessão, login e os dados de cada assunto
+├── hooks/               useQuery, useSubmit, useLocation, useLeaveGuard, useDesktop
+├── utils/               formatos, datas, validação, formulário de locais e avisos
 ├── theme.ts             cores, tipografia, sombras e assets
-├── types.ts             tipos (DTOs)
-└── validation.ts        validação dos formulários
+└── types.ts             tipos (DTOs)
 assets/nextserv/         logo, ícones, splash e imagens do app
 ```
 
+Cada camada só importa das que estão abaixo dela:
+
+| Camada | O que faz | Pode usar |
+|---|---|---|
+| `atoms` | Um elemento visual, sem regra de negócio | tema |
+| `molecules` | Junta átomos; recebe tudo por props | átomos e moléculas |
+| `organisms` | Um bloco completo da tela; pode buscar dados | até organismos, e `services` |
+| `templates` | Só a disposição da tela, sem dados | até organismos |
+| `pages` | Liga os dados e a navegação ao template | todas |
+
+`hooks` e `utils` podem ser usados por qualquer camada; `services`, `hooks` e `utils` nunca importam componentes.
+
 Use o alias `@/` nos imports, por exemplo `@/components/atoms/Button`.
+
+## Cadastro de locais
+
+Em **Conta → Meus locais** (`/places`), quem entrou cadastra e edita os próprios locais: dados, endereço, posição no mapa, serviços e horário de funcionamento. O local aparece na busca assim que é salvo.
 
 ## Como rodar
 

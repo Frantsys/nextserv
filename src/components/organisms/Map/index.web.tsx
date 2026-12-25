@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Pin, YouAreHere } from "@/components/atoms/Pin";
 import { Txt } from "@/components/atoms/Txt";
+import { useDesktop } from "@/hooks/useDesktop";
 import { BRAZIL, BRAZIL_FRAME, MAP_STYLE, MapProps, frameOf, framePadding, visibleArea } from "./shared";
 
 type Gl = typeof import("maplibre-gl");
@@ -18,7 +19,8 @@ const LOCALE = {
 
 const sizeOf = (map: GlMap) => ({ width: map.getContainer().clientWidth, height: map.getContainer().clientHeight });
 
-export function Map({ pins, you, cover, fit = true, frameKey, onPinPress, onMove }: MapProps) {
+export function Map({ pins, you, around, cover, interactive = true, fit = true, frameKey, onPinPress, onMove }: MapProps) {
+    const desktop = useDesktop();
     const container = useRef<HTMLDivElement>(null);
     const [ready, setReady] = useState<{ gl: Gl; map: GlMap } | null>(null);
     const [failed, setFailed] = useState(false);
@@ -41,6 +43,7 @@ export function Map({ pins, you, cover, fit = true, frameKey, onPinPress, onMove
                 bounds: BRAZIL,
                 locale: LOCALE,
                 attributionControl: false,
+                interactive,
                 // o norte fica sempre para cima, e a área visível é um retângulo
                 dragRotate: false,
                 pitchWithRotate: false,
@@ -64,6 +67,8 @@ export function Map({ pins, you, cover, fit = true, frameKey, onPinPress, onMove
             map?.remove();
             setReady(null);
         };
+        // `interactive` não muda com o mapa aberto
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const { top, right, bottom, left } = cover;
@@ -74,21 +79,20 @@ export function Map({ pins, you, cover, fit = true, frameKey, onPinPress, onMove
         if (!ready) return;
         const { gl, map } = ready;
         const corner = beside ? "bottom-right" : "bottom-left";
-        const controls = [
-            new gl.AttributionControl({ compact: true }),
-            // no celular, o zoom é com os dedos
-            ...(beside ? [new gl.NavigationControl({ showCompass: false })] : []),
-        ];
-        controls.forEach((control) => map.addControl(control, corner));
+        const credits = new gl.AttributionControl({ compact: true });
+        map.addControl(credits, corner);
+        // no celular, o zoom é com os dedos
+        const zoom = desktop && interactive ? new gl.NavigationControl({ showCompass: false }) : null;
+        if (zoom) map.addControl(zoom, beside ? corner : "top-right");
         const element = map.getContainer().querySelector<HTMLElement>(`.maplibregl-ctrl-${corner}`);
         if (element) element.style.bottom = `${bottom}px`;
-        return () => controls.forEach((control) => {
+        return () => [credits, zoom].forEach((control) => {
             // ao sair da tela, o mapa já foi removido com os controles
-            if (map.hasControl(control)) map.removeControl(control);
+            if (control && map.hasControl(control)) map.removeControl(control);
         });
-    }, [ready, beside, bottom]);
+    }, [ready, beside, bottom, desktop, interactive]);
 
-    const frame = frameOf(pins, you).join();
+    const frame = (around ? frameOf([around], null) : frameOf(pins, you)).join();
     useEffect(() => {
         if (!ready || !fit) return;
         const size = sizeOf(ready.map);

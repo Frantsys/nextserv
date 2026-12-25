@@ -2,7 +2,7 @@ import { IconButton } from "@/components/atoms/IconButton";
 import { Map } from "@/components/organisms/Map";
 import { CREDITS_HEIGHT, MapProps } from "@/components/organisms/Map/shared";
 import { colors, shadows } from "@/theme";
-import { useDesktop } from "@/useDesktop";
+import { useDesktop } from "@/hooks/useDesktop";
 import { Maximize2, Minimize2 } from "lucide-react-native";
 import { ReactNode, useState } from "react";
 import { ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";

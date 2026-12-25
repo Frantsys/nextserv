@@ -2,7 +2,7 @@ import { IconButton } from "@/components/atoms/IconButton";
 import { Logo } from "@/components/atoms/Logo";
 import { Txt } from "@/components/atoms/Txt";
 import { assets, colors, constants } from "@/theme";
-import { useDesktop } from "@/useDesktop";
+import { useDesktop } from "@/hooks/useDesktop";
 import { Image } from "expo-image";
 import { ChevronLeft } from "lucide-react-native";
 import { ReactNode } from "react";

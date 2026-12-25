@@ -1,9 +1,9 @@
 import { IconButton } from "@/components/atoms/IconButton";
 import { Txt } from "@/components/atoms/Txt";
-import { formatDay } from "@/format";
-import { MONTHS, WEEK_SHORT, toDay } from "@/schedules";
+import { formatDay } from "@/utils/format";
+import { MONTHS, WEEK_SHORT, toDay } from "@/utils/dates";
 import { colors } from "@/theme";
-import { useDesktop } from "@/useDesktop";
+import { useDesktop } from "@/hooks/useDesktop";
 import { ChevronLeft, ChevronRight } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";

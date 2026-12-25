@@ -7,10 +7,12 @@ import { CircleAlert, Eye, EyeOff, LucideIcon, X } from "lucide-react-native";
 
 type InputGroupProps = Omit<TextInputProps, "style"> & {
     label: string
-    icon: LucideIcon
+    icon?: LucideIcon
     /** Usa `label` só como nome acessível. */
     hideLabel?: boolean
     error?: string
+    /** Falso só destaca o campo: quem usa mostra a mensagem em outro lugar. */
+    showError?: boolean
     help?: string
     /** Mostra o botão de limpar quando há texto. */
     onClear?: () => void
@@ -23,6 +25,7 @@ export function InputGroup({
     icon: Icon,
     hideLabel = false,
     error,
+    showError = true,
     help,
     onClear,
     clearLabel = "Limpar",
@@ -50,7 +53,7 @@ export function InputGroup({
                     hasButton && styles.withButton,
                 ]}
             >
-                <Icon size={20} color={colors.subtle_foreground["DEFAULT"]} />
+                {Icon && <Icon size={20} color={colors.subtle_foreground["DEFAULT"]} />}
                 <TextInput
                     placeholderTextColor={colors.subtle_foreground["DEFAULT"]}
                     {...rest}
@@ -71,7 +74,7 @@ export function InputGroup({
                 )}
                 {onClear && !!rest.value && <IconButton variant="plain" icon={X} label={clearLabel} onPress={onClear} />}
             </View>
-            {error ? (
+            {error && showError ? (
                 <View style={styles.message} accessibilityRole="alert">
                     <CircleAlert size={16} color={colors.destructive["DEFAULT"]} style={styles.messageIcon} />
                     <Txt variant="bodySm" color={colors.destructive["DEFAULT"]} style={styles.messageText}>{error}</Txt>

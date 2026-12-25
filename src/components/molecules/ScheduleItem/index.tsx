@@ -1,6 +1,6 @@
 import { Button } from "@/components/atoms/Button";
 import { Txt } from "@/components/atoms/Txt";
-import { formatTimeRange } from "@/format";
+import { formatTimeRange } from "@/utils/format";
 import { colors } from "@/theme";
 import { Schedule } from "@/types";
 import { CircleCheck, Clock, MapPin, Star } from "lucide-react-native";

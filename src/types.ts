@@ -64,3 +64,25 @@ export interface Schedule {
     stars: number | null
 }
 
+
+
+/** Dia de 1 (segunda) a 7 (domingo) e horas como "08:00". */
+export interface OpeningHours {
+    day_of_week: number
+    opens_at: string
+    closes_at: string
+}
+
+/** Um local visto por quem o cadastrou. */
+export interface Place {
+    id: string
+    slug: string
+    displayName: string
+    category: string
+    address: Address
+    latitude: number
+    longitude: number
+    /** `id` nulo: serviço novo. */
+    services: { id: string | null; name: string; price: number; duration_minutes: number }[]
+    opening_hours: OpeningHours[]
+}

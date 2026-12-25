@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { KeyRound, LockIcon, MailIcon } from "lucide-react-native";
-import { request } from "@/api";
-import { getTypedEmail, useAuthFlow, useSubmit } from "@/auth";
+import { request } from "@/services/api";
+import { getTypedEmail, useAuthFlow } from "@/services/auth";
+import { useSubmit } from "@/hooks/useSubmit";
 import { Button } from "@/components/atoms/Button";
 import { InputGroup } from "@/components/molecules/InputGroup";
 import { Notice } from "@/components/molecules/Notice";
-import { CODE_LENGTH, MIN_PASSWORD, validateEmail, validateReset } from "@/validation";
+import { CODE_LENGTH, MIN_PASSWORD, validateEmail, validateReset } from "@/utils/validation";
 
 // a API envia no máximo um email por minuto para a mesma conta
 const RESEND_MS = 60_000;
