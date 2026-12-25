@@ -80,3 +80,15 @@ Todo erro tem o mesmo formato:
 ## Módulos
 
 Pacotes em `com.unixforge.nextserv`: `auth`, `establishment`, `favorite`, `schedule` e `shared` (erros, segurança e configuração). Um módulo só usa outro pela interface pública dele, e `ModularityTests` verifica isso.
+
+Cada módulo de negócio é dividido em camadas, e `LayeredArchitectureTests` impede que uma pule a outra:
+
+| Pacote | Papel | Pode usar |
+|---|---|---|
+| `controller` | Rotas HTTP e validação dos parâmetros | `service`, `dto` |
+| `service` | Regras de negócio e transações | `repository`, `model`, `dto` |
+| `repository` | Consultas ao banco | `model` |
+| `dto` | Corpo das requisições e respostas | `model` |
+| `model` | Entidades | |
+
+Para os outros módulos, `establishment` expõe as classes da raiz do pacote, e `favorite`, o pacote `service`.

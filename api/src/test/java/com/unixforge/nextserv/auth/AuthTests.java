@@ -1,9 +1,11 @@
 package com.unixforge.nextserv.auth;
 
 import com.jayway.jsonpath.JsonPath;
+import com.unixforge.nextserv.auth.dto.LoginRequest;
+import com.unixforge.nextserv.auth.dto.RegisterRequest;
 import com.unixforge.nextserv.IntegrationTest;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
