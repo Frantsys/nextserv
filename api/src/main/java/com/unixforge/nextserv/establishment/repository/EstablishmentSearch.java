@@ -26,7 +26,7 @@ public class EstablishmentSearch {
                 SELECT e.id, e.display_name, CASE WHEN e.rating_count > 0 THEN e.rating END AS rating,
                        earth_distance(ll_to_earth(e.latitude, e.longitude),
                                       ll_to_earth(cast(:lat AS float8), cast(:lng AS float8))) AS distance,
-                       (SELECT min(s.price) FROM services s WHERE s.establishment_id = e.id) AS min_price
+                       (SELECT min(s.price) FROM services s WHERE s.establishment_id = e.id AND s.removed_at IS NULL) AS min_price
                 FROM establishments e
                 WHERE e.latitude BETWEEN :minLat AND :maxLat AND e.longitude BETWEEN :minLng AND :maxLng
                   AND (cast(:favoriteIds AS uuid[]) IS NULL OR e.id = ANY (cast(:favoriteIds AS uuid[])))
@@ -36,7 +36,7 @@ public class EstablishmentSearch {
                            OR search_text(category) LIKE (SELECT pattern FROM search)
                         UNION ALL
                         SELECT establishment_id FROM services
-                        WHERE search_text(name) LIKE (SELECT pattern FROM search)))
+                        WHERE removed_at IS NULL AND search_text(name) LIKE (SELECT pattern FROM search)))
             ), page AS (
                 SELECT id, distance,
                        row_number() OVER (ORDER BY distance, CASE WHEN distance IS NULL THEN display_name END, id) AS position

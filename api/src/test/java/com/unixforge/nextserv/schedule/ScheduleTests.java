@@ -27,10 +27,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
@@ -646,27 +642,6 @@ class ScheduleTests extends IntegrationTest {
 
     private LocalDateTime canceledAt(String id) {
         return jdbc.queryForObject("SELECT canceled_at FROM schedules WHERE id = ?::uuid", LocalDateTime.class, id);
-    }
-
-    private List<ResultActions> simultaneously(List<Callable<ResultActions>> requests) throws Exception {
-        CountDownLatch start = new CountDownLatch(1);
-        List<Future<ResultActions>> results = new ArrayList<>();
-
-        try (ExecutorService executor = Executors.newFixedThreadPool(requests.size())) {
-            for (Callable<ResultActions> request : requests) {
-                results.add(executor.submit(() -> {
-                    start.await();
-                    return request.call();
-                }));
-            }
-            start.countDown();
-        }
-
-        List<ResultActions> answers = new ArrayList<>();
-        for (Future<ResultActions> result : results) {
-            answers.add(result.get());
-        }
-        return answers;
     }
 
     private void expectOneWinner(List<Callable<ResultActions>> requests, String conflictMessage) throws Exception {

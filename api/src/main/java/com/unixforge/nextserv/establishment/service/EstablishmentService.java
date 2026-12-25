@@ -67,6 +67,13 @@ public class EstablishmentService implements EstablishmentCatalog {
     }
 
     @Override
+    public Optional<BookableService> findServiceForBooking(UUID serviceId) {
+        repository.lockEstablishmentOf(serviceId);
+
+        return repository.findService(serviceId);
+    }
+
+    @Override
     public List<EstablishmentSummary> findEstablishments(Collection<UUID> establishmentIds) {
         return repository.findEstablishments(establishmentIds);
     }

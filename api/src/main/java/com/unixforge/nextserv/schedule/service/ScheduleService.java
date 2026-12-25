@@ -91,7 +91,8 @@ public class ScheduleService {
 
     @Transactional
     public ScheduleResponse create(UUID accountId, ScheduleRequest request) {
-        BookableService service = catalog.findService(request.serviceId()).orElseThrow(ScheduleService::serviceNotFound);
+        BookableService service = catalog.findServiceForBooking(request.serviceId())
+                .orElseThrow(ScheduleService::serviceNotFound);
 
         LocalDateTime start = request.day().atTime(request.startTime());
         if (!slots(service).getOrDefault(request.day(), List.of()).contains(start)) {

@@ -11,6 +11,7 @@ import lombok.Getter;
 import org.hibernate.annotations.Immutable;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,6 +23,11 @@ public class Establishment {
 
     @Id
     private UUID id;
+
+    /** A conta que cadastrou o local; nulo nos que são anteriores ao cadastro. */
+    private UUID ownerId;
+
+    private Instant createdAt;
 
     private String slug;
 

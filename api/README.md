@@ -60,7 +60,7 @@ Requer Docker ativo: os testes sobem um PostgreSQL 16 com Testcontainers.
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | vazios | Acesso ao servidor SMTP |
 | `MAIL_FROM` | `NextServ <nextserv@localhost>` | Remetente dos emails |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | vazios | Login com o Google; sem as duas, ele fica desligado |
-| `SPRING_PROFILES_ACTIVE` | vazio | `dev` carrega os estabelecimentos de exemplo (no `.env`, vale só para o compose) |
+| `SPRING_PROFILES_ACTIVE` | vazio | `dev` carrega os estabelecimentos de exemplo; ligue só em banco novo, porque um local já cadastrado com o mesmo nome impede a API de subir (no `.env`, vale só para o compose) |
 
 Os contextos do Liquibase ficam em `spring.liquibase.contexts`. O padrão é `main`. Nunca deixe essa propriedade vazia: sem contexto, o Liquibase roda todos os changesets, inclusive o seed.
 
@@ -82,6 +82,10 @@ Prefixo `/v1/api`.
 | `GET /establishments?query=&lat=&lng=&bbox=&favorites=&page=&size=` | público (`favorites=true` exige token) | Busca paginada; total em `X-Total-Count` |
 | `GET /establishments/{id}` | público | Detalhes |
 | `GET /establishments/{id}/availability?serviceId=` | público | Horários dos próximos 7 dias |
+| `GET /my/establishments` | token | Locais cadastrados pela conta, do mais novo ao mais antigo |
+| `GET /my/establishments/{id}` | token | Um deles |
+| `POST /my/establishments` | token | Cadastra um local; a conta passa a ser a dona |
+| `PUT /my/establishments/{id}` | token | Altera o local; o corpo substitui tudo |
 | `GET /favorites` | token | Ids dos favoritos |
 | `PUT` e `DELETE /favorites/{establishmentId}` | token | Marca e desmarca |
 | `GET /schedules?from=&to=` | token | Agendamentos da conta |
@@ -107,6 +111,18 @@ Todo erro tem o mesmo formato:
 - **Agendar** aceita só os inícios que a availability lista: fora deles, 400; ocupado, 409. `end_time` `0:00` é a meia-noite do fim do dia.
 - **Cancelar** só antes do início (`cancelable: true`); depois, 409. Repetir um cancelamento responde 204.
 - **Avaliar** só depois do fim (`state: "done"`); antes, 409. São de 1 a 5 estrelas, e avaliar de novo troca a nota.
+- **Cadastrar locais**: qualquer conta pode ter até 20 (depois, 409), e o local aparece na busca na hora. Local de outra conta, ou anterior ao cadastro e por isso sem dono, responde 404 em `/my/establishments`. O corpo, igual no `POST` e no `PUT`:
+
+  ```json
+  {"displayName": "Barbearia do Zé", "category": "Barbearia",
+   "address": {"city": "Natal", "district": "Tirol", "street": "Av. Afonso Pena", "number": 10, "zipCode": "59020-100"},
+   "latitude": -5.79, "longitude": -35.21,
+   "services": [{"id": null, "name": "Corte", "price": 40.00, "duration_minutes": 30}],
+   "opening_hours": [{"day_of_week": 1, "opens_at": "08:00", "closes_at": "12:00"}]}
+  ```
+
+  A resposta é o mesmo corpo mais `id` e `slug`, que sai do nome no cadastro e não muda depois. `number` 0 é sem número. São de 1 a 50 serviços, de 5 a 1440 minutos, e de 1 a 28 períodos, com horas em `HH:mm` e sem sobreposição no mesmo dia.
+- **Editar serviços**: no `PUT`, serviço com `id` é alterado, sem `id` é criado, e o que não veio é removido: some da busca e não pode mais ser agendado. Os agendamentos já feitos não mudam, nem com a troca do horário de funcionamento. `id` que não é de um serviço atual do local responde 400.
 - **Recuperação de senha**: o código tem 8 dígitos, vale por 15 minutos e por 5 tentativas, e serve uma vez só. Sai no máximo um email por minuto para cada conta; um pedido antes disso também responde 202, sem reenviar. Código errado, vencido ou usado responde 400 com `fields.code`.
 - **Login com o Google**: `redirect_uri` é `nextserv://google` ou uma origem de `CORS_ALLOWED_ORIGINS` seguida de `/google`. `code_challenge` é o SHA-256 do `code_verifier` em base64url sem padding. A volta traz `code`, válido por 1 minuto, ou `error` com `access_denied` (a pessoa cancelou) ou `failed`.
 - **Contas com o mesmo email**: o login com o Google entra na conta que já existe, se o email for do Gmail ou do Google Workspace; com outro email, volta `error=failed`, porque o Google não garante que ele ainda é da pessoa. Se o email dela nunca foi confirmado, a senha é apagada e os tokens caem, porque outra pessoa pode tê-la criado; a recuperação de senha cria uma nova.
@@ -118,7 +134,7 @@ Todo erro tem o mesmo formato:
 
 ## Horário de funcionamento
 
-Fica na tabela `opening_hours`, com um ou mais períodos por dia da semana (1 é segunda, 7 é domingo). Dia sem período é fechado, então um local novo só recebe agendamentos depois de ter os horários cadastrados. Quem fecha à meia-noite usa `closes_at` `24:00`; se passar dela, o resto entra como um período do dia seguinte.
+Fica na tabela `opening_hours`, com um ou mais períodos por dia da semana (1 é segunda, 7 é domingo). Dia sem período é fechado, e por isso o cadastro de um local exige pelo menos um período. Quem fecha à meia-noite usa `closes_at` `24:00`; se passar dela, o resto entra como um período do dia seguinte.
 
 ## Módulos
 

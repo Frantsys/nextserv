@@ -24,6 +24,12 @@ public interface EstablishmentRepository extends Repository<Establishment, UUID>
     @EntityGraph(attributePaths = "services")
     List<Establishment> findByIdIn(Collection<UUID> ids);
 
+    @EntityGraph(attributePaths = "services")
+    Optional<Establishment> findByIdAndOwnerId(UUID id, UUID ownerId);
+
+    @EntityGraph(attributePaths = "services")
+    List<Establishment> findByOwnerIdOrderByCreatedAtDescIdAsc(UUID ownerId);
+
     @Query("""
             SELECT new com.unixforge.nextserv.establishment.BookableService(s.id, s.name, s.price, s.durationMinutes,
                    new com.unixforge.nextserv.establishment.EstablishmentSummary(e.id, e.slug, e.displayName, e.category))
@@ -31,6 +37,14 @@ public interface EstablishmentRepository extends Repository<Establishment, UUID>
             WHERE s.id = :serviceId
             """)
     Optional<BookableService> findService(UUID serviceId);
+
+    /** Espera a edição em andamento e segura a próxima até o fim da transação, sem impedir outros agendamentos. */
+    @Query(nativeQuery = true, value = """
+            SELECT e.id FROM establishments e
+            WHERE e.id = (SELECT establishment_id FROM services WHERE id = :serviceId)
+            FOR KEY SHARE
+            """)
+    Optional<UUID> lockEstablishmentOf(UUID serviceId);
 
     @Query("""
             SELECT new com.unixforge.nextserv.establishment.EstablishmentSummary(e.id, e.slug, e.displayName, e.category)

@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.tomcat.util.http.InvalidParameterException;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.core.ResolvableType;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -27,7 +28,9 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -149,12 +152,22 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return fields;
     }
 
-    /** O nome do campo como o cliente o enviou, que pode diferir do nome em Java. */
-    private static String jsonName(Object target, String field) {
-        Field declared = ReflectionUtils.findField(target.getClass(), field);
-        JsonProperty json = declared == null ? null : declared.getAnnotation(JsonProperty.class);
+    /** O caminho do campo como o cliente o enviou, que pode diferir dos nomes em Java: {@code opening_hours[2].closes_at}. */
+    private static String jsonName(Object target, String path) {
+        List<String> names = new ArrayList<>();
+        ResolvableType type = ResolvableType.forInstance(target);
 
-        return json == null ? field : json.value();
+        for (String part : path.split("\\.")) {
+            String name = part.replaceFirst("\\[.*", "");
+            Field declared = ReflectionUtils.findField(type.toClass(), name);
+            JsonProperty json = declared == null ? null : declared.getAnnotation(JsonProperty.class);
+            names.add(json == null ? part : json.value() + part.substring(name.length()));
+
+            ResolvableType next = declared == null ? ResolvableType.NONE : ResolvableType.forField(declared);
+            type = part.equals(name) ? next : next.asCollection().getGeneric();
+        }
+
+        return String.join(".", names);
     }
 
     private ErrorResponse body(HttpStatus status, String message, Map<String, String> fields) {

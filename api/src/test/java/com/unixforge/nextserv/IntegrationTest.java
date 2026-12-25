@@ -14,10 +14,18 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 /**
  * Base dos testes de integração: aplicação completa com um único PostgreSQL para toda a suíte e banco vazio antes
@@ -105,6 +113,27 @@ public abstract class IntegrationTest {
         jdbc.update("INSERT INTO services (id, establishment_id, name, price, duration_minutes) VALUES (?, ?, 'Serviço', 40, ?)",
                 id, establishmentId, durationMinutes);
         return id;
+    }
+
+    protected List<ResultActions> simultaneously(List<Callable<ResultActions>> requests) throws Exception {
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<ResultActions>> results = new ArrayList<>();
+
+        try (ExecutorService executor = Executors.newFixedThreadPool(requests.size())) {
+            for (Callable<ResultActions> request : requests) {
+                results.add(executor.submit(() -> {
+                    start.await();
+                    return request.call();
+                }));
+            }
+            start.countDown();
+        }
+
+        List<ResultActions> answers = new ArrayList<>();
+        for (Future<ResultActions> result : results) {
+            answers.add(result.get());
+        }
+        return answers;
     }
 
 }
