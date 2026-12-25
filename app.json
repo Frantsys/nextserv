@@ -25,12 +25,7 @@
         "monochromeImage": "./assets/nextserv/adaptive-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.luciosantosdev.NextServ",
-      "config": {
-        "googleMaps": {
-          "apiKey": "SUA_API_KEY_DO_GOOGLE_MAPS_AQUI"
-        }
-      }
+      "package": "com.luciosantosdev.NextServ"
     },
     "web": {
       "output": "static",
@@ -47,13 +42,14 @@
         }
       ],
       "expo-font",
-
       [
         "expo-location",
         {
-          "locationForegroundPermission": "O aplicativo precisa da sua localização para encontrar profissionais próximos."
+          "locationWhenInUsePermission": "O aplicativo precisa da sua localização para encontrar profissionais próximos."
         }
-      ]
+      ],
+      "expo-secure-store",
+      "@maplibre/maplibre-react-native"
     ],
     "experiments": {
       "typedRoutes": true,

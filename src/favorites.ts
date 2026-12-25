@@ -1,32 +1,15 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
+import { request } from "@/api";
+import { useToken } from "@/session";
+import { useQuery } from "@/useQuery";
 
-const KEY = "favorites";
+const NONE: string[] = [];
 
-export async function getFavorites(): Promise<string[]> {
-    try {
-        return JSON.parse((await AsyncStorage.getItem(KEY)) ?? "[]");
-    } catch (error) {
-        console.log("Erro ao buscar favoritos", error);
-        return [];
-    }
-}
-
+/** Visitante não tem favoritos. */
 export function useFavoriteIds() {
-    const [ids, setIds] = useState<string[]>([]);
-    useFocusEffect(useCallback(() => {
-        getFavorites().then(setIds);
-    }, []));
-    return ids;
+    const token = useToken();
+    const { data = NONE, change } = useQuery(token, () => request<string[]>("/favorites"));
+    return [data, change] as const;
 }
 
-export async function isFavorite(id: string) {
-    return (await getFavorites()).includes(id);
-}
-
-export async function setFavorite(id: string, value: boolean) {
-    const list = (await getFavorites()).filter((item) => item !== id);
-    if (value) list.push(id);
-    await AsyncStorage.setItem(KEY, JSON.stringify(list));
-}
+export const setFavorite = (id: string, value: boolean) =>
+    request(`/favorites/${encodeURIComponent(id)}`, { method: value ? "PUT" : "DELETE" });

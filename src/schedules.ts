@@ -1,13 +1,9 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { useFocusEffect } from "expo-router";
-import { useCallback, useState } from "react";
-import { SCHEDULES } from "@/mocks";
+import { request } from "@/api";
+import { useToken } from "@/session";
 import { Schedule } from "@/types";
+import { useQuery } from "@/useQuery";
 
-const KEY = "schedules";
 const MINUTES_PER_HOUR = 60;
-
-type TimeSlot = Pick<Schedule, "day" | "start_time" | "end_time">;
 
 export const WEEK_SHORT = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 export const WEEK_FULL = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
@@ -26,53 +22,33 @@ function toMinutes(time: string) {
 // shortcut: não passa da meia-noite, ok enquanto os horários do app terminam no mesmo dia
 export function addMinutes(time: string, minutes: number) {
     const total = toMinutes(time) + minutes;
-    return `${Math.floor(total / MINUTES_PER_HOUR)}:${pad(total % MINUTES_PER_HOUR)}`;
-}
-
-export function overlaps(a: TimeSlot, b: TimeSlot) {
-    return a.day === b.day
-        && toMinutes(a.start_time) < toMinutes(b.end_time)
-        && toMinutes(b.start_time) < toMinutes(a.end_time);
+    return `${pad(Math.floor(total / MINUTES_PER_HOUR))}:${pad(total % MINUTES_PER_HOUR)}`;
 }
 
 console.assert(addMinutes("14:00", 40) === "14:40", "addMinutes 14:00+40");
 console.assert(addMinutes("8:30", 90) === "10:00", "addMinutes 8:30+90");
-console.assert(overlaps({ day: "d", start_time: "9:00", end_time: "10:00" }, { day: "d", start_time: "9:30", end_time: "10:30" }), "overlaps parcial");
-console.assert(!overlaps({ day: "d", start_time: "9:00", end_time: "10:00" }, { day: "d", start_time: "10:00", end_time: "11:00" }), "overlaps encostado");
-console.assert(!overlaps({ day: "a", start_time: "9:00", end_time: "10:00" }, { day: "b", start_time: "9:00", end_time: "10:00" }), "overlaps outro dia");
 
-export async function getSavedSchedules(): Promise<Schedule[]> {
-    try {
-        return JSON.parse((await AsyncStorage.getItem(KEY)) ?? "[]");
-    } catch (error) {
-        console.log("Erro ao buscar agendamentos", error);
-        return [];
-    }
+/** Visitante não tem agendamentos. */
+export function useSchedules() {
+    return useQuery(useToken(), () => request<Schedule[]>("/schedules"));
 }
 
-export async function getAllSchedules() {
-    return [...SCHEDULES, ...(await getSavedSchedules())];
+/** Sem `times`, o local não abre no dia. `available` falso: ocupado no local ou na agenda de quem entrou. */
+type DayAvailability = { day: string; times: { start_time: string; available: boolean }[] };
+
+/** Os próximos 7 dias com os horários do serviço. */
+export function useAvailability(establishmentId: string, serviceId: string) {
+    return useQuery(JSON.stringify([serviceId, useToken()]), async () => {
+        const days = await request<DayAvailability[]>(`/establishments/${encodeURIComponent(establishmentId)}/availability`, { query: { serviceId } });
+        // a API manda "8:00"
+        return days.map(({ day, times }) => ({ day, times: times.map((time) => ({ ...time, start_time: time.start_time.padStart(5, "0") })) }));
+    });
 }
 
-/** Retorna false, sem salvar, se o horário conflita com outro agendamento. */
-export async function addSchedule(schedule: Schedule) {
-    if ((await getAllSchedules()).some((other) => overlaps(schedule, other))) return false;
-    const list = await getSavedSchedules();
-    list.push(schedule);
-    await AsyncStorage.setItem(KEY, JSON.stringify(list));
-    return true;
-}
+export const createSchedule = (body: { serviceId: string; day: string; start_time: string }) =>
+    request<Schedule>("/schedules", { method: "POST", body });
 
-export async function removeSchedule(id: string) {
-    const list = (await getSavedSchedules()).filter((item) => item.id !== id);
-    await AsyncStorage.setItem(KEY, JSON.stringify(list));
-    return list;
-}
+export const cancelSchedule = (id: string) => request(`/schedules/${encodeURIComponent(id)}`, { method: "DELETE" });
 
-export function useSavedSchedules() {
-    const [list, setList] = useState<Schedule[]>([]);
-    useFocusEffect(useCallback(() => {
-        getSavedSchedules().then(setList);
-    }, []));
-    return [list, setList] as const;
-}
+export const rateSchedule = (id: string, stars: number) =>
+    request(`/schedules/${encodeURIComponent(id)}/rating`, { method: "PUT", body: { stars } });

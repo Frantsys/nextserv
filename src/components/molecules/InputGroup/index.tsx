@@ -1,171 +1,143 @@
-import { colors, constants, fonts } from "@/theme";
-import { ReactNode, useState } from "react"
-import { Pressable, StyleSheet, TextInput, TextInputProps, View } from "react-native";
-import { Eye, EyeOff } from "lucide-react-native";
+import { IconButton } from "@/components/atoms/IconButton";
+import { Txt } from "@/components/atoms/Txt";
+import { colors, shadows, typography } from "@/theme";
+import { useState } from "react"
+import { StyleSheet, TextInput, TextInputProps, View } from "react-native";
+import { CircleAlert, Eye, EyeOff, LucideIcon, X } from "lucide-react-native";
 
-
-
-export type InputGroupProps = TextInputProps & {
-    leftElements?: ReactNode;
-    rightElements?: ReactNode;
+type InputGroupProps = Omit<TextInputProps, "style"> & {
+    label: string
+    icon: LucideIcon
+    /** Usa `label` só como nome acessível. */
+    hideLabel?: boolean
+    error?: string
+    help?: string
+    /** Mostra o botão de limpar quando há texto. */
+    onClear?: () => void
+    clearLabel?: string
+    floating?: boolean
 };
 
 export function InputGroup({
-    leftElements,
-    rightElements,
-    style,
+    label,
+    icon: Icon,
+    hideLabel = false,
+    error,
+    help,
+    onClear,
+    clearLabel = "Limpar",
+    floating = false,
+    secureTextEntry,
     ...rest
 }: InputGroupProps) {
-
-    const [focused, setFocus] = useState(false);
-    const isPassword = !!rest.secureTextEntry;
+    const [focused, setFocused] = useState(false);
+    const [hovered, setHovered] = useState(false);
     const [hidden, setHidden] = useState(true);
+    const hasButton = secureTextEntry || (onClear && !!rest.value);
 
-
-return (
-    
-            <View style={[styles.container,
-                focused ? styles.focused : null
-            ]}>
-                {leftElements && (
-                    <View style={styles.addonContainer}>
-                        {leftElements}
-                    </View>
-                )}
-    
-                <TextInput
-                    style={[styles.input, style,
-    
-                    ]}
-                    placeholderTextColor={colors.muted_foreground["DEFAULT"]}
-                    onFocus={() => setFocus(true)}
-                    onBlur={() => setFocus(false)}
-
-                    {...rest}
-                    secureTextEntry={isPassword && hidden}
-                />
-
-                {isPassword && (
-                    <Pressable
-                        onPress={() => setHidden((value) => !value)}
-                        hitSlop={8}
-                        style={styles.addonContainer}
-                        accessibilityRole="button"
-                        accessibilityLabel={hidden ? "Mostrar senha" : "Ocultar senha"}
-                    >
-                        {hidden
-                            ? <EyeOff size={18} color={colors.muted_foreground["DEFAULT"]} />
-                            : <Eye size={18} color={colors.muted_foreground["DEFAULT"]} />}
-                    </Pressable>
-                )}
-
-                {rightElements && (
-                    <View style={styles.addonContainer}>
-                        {rightElements}
-                    </View>
-                )}
-            </View>
-    
-    );
-}
-
-const styles = StyleSheet.create({
-    container: {
-        flexDirection: "row",
-        alignItems: "center",
-        borderWidth: 1,
-        borderColor: colors.border["DEFAULT"],
-        borderRadius: constants.radius,
-        backgroundColor: colors.white["DEFAULT"],
-        overflow: "hidden",
-        paddingHorizontal: 16,
-    },
-    focused: {
-        borderColor: colors.primary["DEFAULT"]
-    },
-    addonContainer: {
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    input: {
-        flex: 1, 
-        minHeight: 42,
-        paddingHorizontal: 16,
-        fontSize: 16,
-        color: colors.foreground["DEFAULT"],
-        fontFamily: fonts.sans.regular,
-        outlineStyle: "solid",
-        outlineWidth: 0,
-    }
-});
-
-
-
-export type TextareaGroupProps = TextInputProps & {
-    leftElements?: ReactNode;
-    rightElements?: ReactNode;
-    minHeight?: number; 
-};
-
-export function TextareaGroup({
-    leftElements,
-    rightElements,
-    style,
-    minHeight = 120,
-    ...rest
-}: TextareaGroupProps) {
     return (
-        <View style={[textarea_styles.container, { minHeight }]}>
-            {leftElements && (
-                <View style={textarea_styles.addonContainer}>
-                    {leftElements}
+        <View style={styles.field}>
+            {!hideLabel && <Txt variant="label">{label}</Txt>}
+            <View
+                onPointerEnter={() => setHovered(true)}
+                onPointerLeave={() => setHovered(false)}
+                style={[
+                    styles.box,
+                    floating && styles.floating,
+                    hovered && styles.hovered,
+                    !!error && styles.withError,
+                    focused && styles.focused,
+                    hasButton && styles.withButton,
+                ]}
+            >
+                <Icon size={20} color={colors.subtle_foreground["DEFAULT"]} />
+                <TextInput
+                    placeholderTextColor={colors.subtle_foreground["DEFAULT"]}
+                    {...rest}
+                    style={styles.input}
+                    onFocus={() => setFocused(true)}
+                    onBlur={() => setFocused(false)}
+                    secureTextEntry={secureTextEntry && hidden}
+                    accessibilityLabel={label}
+                    accessibilityHint={error ?? help}
+                />
+                {secureTextEntry && (
+                    <IconButton
+                        variant="plain"
+                        icon={hidden ? Eye : EyeOff}
+                        label={hidden ? "Mostrar senha" : "Ocultar senha"}
+                        onPress={() => setHidden((value) => !value)}
+                    />
+                )}
+                {onClear && !!rest.value && <IconButton variant="plain" icon={X} label={clearLabel} onPress={onClear} />}
+            </View>
+            {error ? (
+                <View style={styles.message} accessibilityRole="alert">
+                    <CircleAlert size={16} color={colors.destructive["DEFAULT"]} style={styles.messageIcon} />
+                    <Txt variant="bodySm" color={colors.destructive["DEFAULT"]} style={styles.messageText}>{error}</Txt>
                 </View>
-            )}
-
-            <TextInput 
-                multiline={true}
-                numberOfLines={rest.numberOfLines || 4} 
-                textAlignVertical="top"
-                style={[textarea_styles.input, style]}
-                placeholderTextColor={colors.muted_foreground["DEFAULT"]}
-                {...rest}
-            />
-            
-            {rightElements && (
-                <View style={textarea_styles.addonContainer}>
-                    {rightElements}
-                </View>
-            )}
+            ) : help ? (
+                <Txt variant="bodySm" color={colors.subtle_foreground["DEFAULT"]}>{help}</Txt>
+            ) : null}
         </View>
     );
 }
 
-const textarea_styles = StyleSheet.create({
-    container: {
+const styles = StyleSheet.create({
+    field: {
+        alignSelf: "stretch",
+        gap: 6,
+    },
+    box: {
+        height: 48,
         flexDirection: "row",
-        alignItems: "flex-start", 
+        alignItems: "center",
+        gap: 8,
         borderWidth: 1,
         borderColor: colors.border["DEFAULT"],
-        outlineWidth: 1,
-        outlineColor: colors.border["DEFAULT"],
-        borderRadius: constants.radius,
+        borderRadius: 32,
+        paddingHorizontal: 20,
         backgroundColor: colors.white["DEFAULT"],
-        overflow: "hidden",
-        paddingHorizontal: 12,
-        paddingVertical: 12, 
-        
     },
-    addonContainer: {
-        justifyContent: "center",
-        alignItems: "center",
-        marginTop: 8,
-        margin: 10
+    withButton: {
+        paddingRight: 2,
+    },
+    floating: {
+        boxShadow: shadows.float,
+    },
+    hovered: {
+        borderColor: colors.foreground["DEFAULT"],
+    },
+    // a borda de 2 tira 1 do espaço interno, para o texto não andar
+    withError: {
+        borderWidth: 2,
+        paddingLeft: 19,
+        borderColor: colors.destructive["DEFAULT"],
+    },
+    focused: {
+        borderWidth: 2,
+        paddingLeft: 19,
+        borderColor: colors.primary["DEFAULT"],
+        boxShadow: shadows.focus,
     },
     input: {
-        flex: 1, 
-        paddingHorizontal: 10,
-        fontSize: 16,
+        ...typography.mobile.body,
+        // no iOS, lineHeight desalinha o texto do campo
+        lineHeight: undefined,
+        flex: 1,
+        minWidth: 0,
+        height: "100%",
+        paddingVertical: 0,
         color: colors.foreground["DEFAULT"],
-        fontFamily: fonts.sans.regular,
-    }
+    },
+    message: {
+        flexDirection: "row",
+        gap: 4,
+    },
+    messageIcon: {
+        marginTop: 2,
+    },
+    messageText: {
+        flex: 1,
+    },
 });

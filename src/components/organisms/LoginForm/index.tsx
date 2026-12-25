@@ -1,149 +1,73 @@
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { InputGroup } from "@/components/molecules/InputGroup";
+import { StyleSheet, View } from "react-native";
 import { LockIcon, MailIcon } from "lucide-react-native";
-import { colors, fonts } from "@/theme";
-import { validateLogin } from "@/validation";
-import { GoogleAuthButton } from "@/components/molecules/GoogleAuthButton";
+import { useAuthFlow, useAuthOptions, useSubmit } from "@/auth";
 import { Button } from "@/components/atoms/Button";
-import { Link, useRouter } from "expo-router";
-
+import { AuthAlternatives } from "@/components/molecules/AuthAlternatives";
+import { InputGroup } from "@/components/molecules/InputGroup";
+import { Notice } from "@/components/molecules/Notice";
+import { validateLogin } from "@/validation";
 
 export function LoginForm() {
-
-    const router = useRouter();
+    const auth = useAuthFlow();
+    const options = useAuthOptions();
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
-    const [error, setError] = useState<string | null>(null);
+    const { errors, notice, sending, submit } = useSubmit("Não foi possível entrar");
 
-    const submit = () => {
-        const message = validateLogin(email, password);
-        setError(message);
-        if (!message) router.replace("/(tabs)/home");
-    };
+    const signIn = () => submit(validateLogin(email, password), () => auth.signIn(email.trim(), password));
 
-    return(
-            <View style={styles.container}>
-
-                <GoogleAuthButton />
-
-                <View style={styles.divider} />
-
-                <View style={styles.field}>
-                    <Text style={styles.label}>Email</Text>
-                    <InputGroup
-                        value={email}
-                        onChangeText={setEmail}
-                        keyboardType="email-address"
-                        autoCapitalize="none"
-                        autoComplete="email"
-                        leftElements={<MailIcon size={16} color={colors.muted_foreground["DEFAULT"]} />}
-                    />
-                </View>
-
-                <View style={styles.field}>
-                    <Text style={styles.label}>Senha</Text>
-                    <InputGroup
-                        value={password}
-                        onChangeText={setPassword}
-                        secureTextEntry
-                        autoComplete="password"
-                        onSubmitEditing={submit}
-                        leftElements={<LockIcon size={16} color={colors.muted_foreground["DEFAULT"]} />}
-                    />
-                </View>
-
-                {error && (
-                    <Text accessibilityRole="alert" style={styles.error}>
-                        {error}
-                    </Text>
-                )}
-
-                <Link href={"/"}>
-                    <Text style={styles.link}>
-                        Esqueceu a senha?
-                    </Text>
-                </Link>
-
-                <Button
-                onPress={submit}
-                styles={styles.submit}
-                >
-                    <Text style={styles.primaryLabel}>
-                        Entrar
-                    </Text>
-                </Button>
-                <Button
-                onPress={() => router.push("/signup")}
-                variant="outline"
-                >
-                    <Text style={styles.outlineLabel}>
-                        Cadastrar
-                    </Text>
-                </Button>
-
-                <Button
-                variant="light"
-                onPress={() => router.replace("/(tabs)/home")}
-                styles={styles.guest}
-                >
-                    <Text style={styles.guestLabel}>
-                        Entrar como visitante
-                    </Text>
-                </Button>
-            </View>
-    )
+    return (
+        <>
+            {notice && <Notice type="error" {...notice} />}
+            <InputGroup
+                label="Email"
+                icon={MailIcon}
+                placeholder="nome@exemplo.com"
+                value={email}
+                onChangeText={setEmail}
+                error={errors.email}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+            />
+            <InputGroup
+                label="Senha"
+                icon={LockIcon}
+                placeholder="Sua senha"
+                value={password}
+                onChangeText={setPassword}
+                error={errors.password}
+                secureTextEntry
+                autoComplete="password"
+                onSubmitEditing={signIn}
+            />
+            {/* guarda o lugar até a API responder, para a tela não andar */}
+            {!options && <View style={styles.forgotSpace} />}
+            {options?.password_recovery && (
+                <Button variant="text" label="Esqueceu a senha?" onPress={() => auth.recoverPassword(email)} style={styles.forgot} />
+            )}
+            <Button label={sending ? "Entrando..." : "Entrar"} onPress={signIn} disabled={sending} />
+            <AuthAlternatives question="Ainda não tem conta?" linkLabel="Cadastrar" onLink={() => auth.switchTo("/signup")} />
+            <Button variant="text" label="Entrar como visitante" onPress={auth.enterAsGuest} style={styles.guest} />
+        </>
+    );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        width: "100%",
-        height: "95%",
-        display: "flex",
-        gap: 16,
+    // o texto termina na margem do campo e o fundo do hover sai para fora
+    forgot: {
+        alignSelf: "flex-end",
+        height: 44,
+        paddingHorizontal: 11,
+        marginRight: -12,
+        marginVertical: -12,
     },
-    divider: {
-        width: "100%",
-        height: 1,
-        backgroundColor: colors.border["80"],
-        marginBlock: 2,
-    },
-    field: {
-        display: "flex",
-        gap: 4,
-    },
-    label: {
-        fontFamily: fonts.sans.medium,
-    },
-    error: {
-        fontFamily: fonts.sans.regular,
-        fontSize: 13,
-        color: colors.destructive["DEFAULT"],
-    },
-    link: {
-        fontFamily: fonts.sans.medium,
-        textAlign: "center",
-        color: colors.primary["DEFAULT"],
-    },
-    submit: {
-        marginTop: 16,
-    },
-    primaryLabel: {
-        fontFamily: fonts.sans.medium,
-        fontSize: 16,
-        color: colors.white["DEFAULT"],
-    },
-    outlineLabel: {
-        fontFamily: fonts.sans.medium,
-        fontSize: 16,
-        color: colors.foreground["DEFAULT"],
+    forgotSpace: {
+        height: 20,
     },
     guest: {
         alignSelf: "center",
-    },
-    guestLabel: {
-        fontFamily: fonts.sans.medium,
-        fontSize: 14,
-        color: colors.primary["DEFAULT"],
+        marginTop: -8,
     },
 });

@@ -1,140 +1,97 @@
-import { View, Text, StyleSheet } from "react-native";
+import { Redirect, useRouter } from "expo-router";
 import { Image } from "expo-image";
-import { assets, colors, fonts } from "@/theme";
+import { StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useAuthOptions } from "@/auth";
 import { Button } from "@/components/atoms/Button";
-import { useRouter } from "expo-router";
+import { Logo } from "@/components/atoms/Logo";
+import { Txt } from "@/components/atoms/Txt";
+import { useSignedIn } from "@/session";
+import { assets, colors } from "@/theme";
+import { useDesktop } from "@/useDesktop";
 
+const white = colors.white["DEFAULT"];
 
-const Logo = () => {
-  return (
-    <View style={styles.logo}>
-      <Image
-        source={assets.logo}
-        style={styles.logoImage}
-      />
-      <Text style={styles.logoText}>
-        NextServ
-      </Text>
-    </View>
-  );
-}
+export default function Welcome() {
+    const router = useRouter();
+    const desktop = useDesktop();
+    const insets = useSafeAreaInsets();
+    // busca já aqui, para o login abrir sabendo a resposta
+    useAuthOptions();
 
-export default function WelcomeModal() {
+    if (useSignedIn()) return <Redirect href="/(tabs)/home" />;
 
-  const router = useRouter();
-
-  return (
-    <View style={styles.container}>
-      <Image
-        source={assets.map}
-        style={styles.background}
-      />
-      <View style={styles.overlay} />
-
-      <View style={styles.content}>
-        <View style={styles.inner}>
-
-          <View style={styles.brand}>
-            <Logo />
-            <Text style={styles.slogan}>
-              Encontre. Agende. Resolva.
-            </Text>
-          </View>
-
-          <View style={styles.actions}>
-            <Button onPress={() => router.replace("/signup")} styles={styles.button}>
-              <Text style={styles.primaryLabel}>
-                Quero começar
-              </Text>
-            </Button>
-            <Button variant="secondary" onPress={() => router.replace("/login")} styles={styles.button}>
-              <Text style={styles.secondaryLabel}>
-                Já sou cliente
-              </Text>
-            </Button>
-          </View>
-
+    return (
+        <View style={styles.screen}>
+            <Image source={assets.entryBackground} style={StyleSheet.absoluteFill} contentFit="cover" />
+            <View
+                style={[
+                    styles.content,
+                    desktop ? styles.contentDesktop : { paddingTop: insets.top + 72, paddingBottom: Math.max(insets.bottom, 34) + 12 },
+                ]}
+            >
+                <View style={styles.brand}>
+                    <Logo variant="stacked" />
+                    <View style={styles.texts}>
+                        <Txt variant="display" level={1} color={white} style={styles.centered}>
+                            {desktop ? "Encontre. Agende. Resolva." : "Encontre. Agende.\nResolva."}
+                        </Txt>
+                        <Txt color={white} style={styles.centered}>Ache serviços perto de você e marque seu horário.</Txt>
+                    </View>
+                </View>
+                <View style={styles.actions}>
+                    <View style={[styles.buttons, desktop && styles.buttonsDesktop]}>
+                        <Button variant="onBlue" label="Quero começar" onPress={() => router.replace("/signup")} style={desktop && styles.half} />
+                        <Button variant="onBlueOutline" label="Já sou cliente" onPress={() => router.replace("/login")} style={desktop && styles.half} />
+                    </View>
+                    <Button variant="onBlueText" label="Entrar como visitante" onPress={() => router.replace("/(tabs)/home")} style={styles.guest} />
+                </View>
+            </View>
         </View>
-      </View>
-
-    </View>
-  );
+    );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    position: "relative",
-  },
-  background: {
-    width: "100%",
-    height: "100%",
-    position: "absolute",
-  },
-  overlay: {
-    position: "absolute",
-    width: "100%",
-    height: "100%",
-    backgroundColor: colors.primary["60"],
-    zIndex: 5,
-  },
-  content: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    zIndex: 10,
-    gap: 16,
-  },
-  inner: {
-    alignItems: "center",
-    justifyContent: "space-between",
-    zIndex: 10,
-    height: "80%",
-    width: "90%",
-  },
-  brand: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    height: "60%",
-  },
-  logo: {
-    display: "flex",
-    flexDirection: "row",
-    alignItems: "center",
-  },
-  logoImage: {
-    width: 72,
-    height: 72,
-  },
-  logoText: {
-    fontFamily: fonts.heading.semiBold,
-    color: colors.white["DEFAULT"],
-    fontSize: 32,
-  },
-  slogan: {
-    fontFamily: fonts.heading.semiBold,
-    color: colors.white["DEFAULT"],
-    fontSize: 20,
-  },
-  actions: {
-    width: "100%",
-    display: "flex",
-    alignItems: "center",
-    gap: 16,
-  },
-  button: {
-    width: "90%",
-  },
-  primaryLabel: {
-    fontFamily: fonts.heading.semiBold,
-    color: colors.white["DEFAULT"],
-    fontSize: 16,
-  },
-  secondaryLabel: {
-    fontFamily: fonts.heading.semiBold,
-    color: colors.foreground["DEFAULT"],
-    fontSize: 16,
-  },
+    screen: {
+        flex: 1,
+        backgroundColor: colors.primary["DEFAULT"],
+    },
+    content: {
+        flex: 1,
+        justifyContent: "space-between",
+        alignItems: "center",
+        paddingHorizontal: 24,
+    },
+    contentDesktop: {
+        justifyContent: "center",
+        gap: 48,
+    },
+    brand: {
+        alignItems: "center",
+        gap: 48,
+    },
+    texts: {
+        gap: 12,
+    },
+    centered: {
+        textAlign: "center",
+    },
+    actions: {
+        width: "100%",
+        maxWidth: 526,
+        gap: 12,
+    },
+    buttons: {
+        gap: 12,
+    },
+    buttonsDesktop: {
+        flexDirection: "row",
+        gap: 24,
+    },
+    half: {
+        flex: 1,
+    },
+    guest: {
+        alignSelf: "center",
+    },
 });

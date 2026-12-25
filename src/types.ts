@@ -35,10 +35,15 @@ export interface EstablishmentSearchResultDto {
     displayName: string
     address: Address
     category: string
-    rating: number
+    /** null enquanto ninguém avaliou. */
+    rating: number | null
+    rating_count: number
+    latitude: number
+    longitude: number
 
     tags: TagType[]
-    proximity_meters: number
+    /** null quando a busca não leva a localização. */
+    proximity_meters: number | null
 
     services: ServiceDto[]
 }
@@ -53,5 +58,9 @@ export interface Schedule {
     service: ServiceDto
     establishment: EstablishmentDto
     state: ScheduleState
+    /** Ainda não começou. */
+    cancelable: boolean
+    /** Nota de 1 a 5 dada por quem foi atendido. */
+    stars: number | null
 }
 

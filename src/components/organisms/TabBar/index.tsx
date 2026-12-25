@@ -1,23 +1,22 @@
-import { colors, opacities } from "@/theme";
+import { Txt } from "@/components/atoms/Txt";
+import { colors, shadows } from "@/theme";
+import { useDesktop } from "@/useDesktop";
 import { BottomTabBarProps } from "expo-router/build/react-navigation/bottom-tabs";
-import { StyleSheet, TouchableOpacity, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-type Props = {
-  state: BottomTabBarProps["state"];
-  descriptors: BottomTabBarProps["descriptors"];
-  navigation: BottomTabBarProps["navigation"];
-};
+type Props = Pick<BottomTabBarProps, "state" | "descriptors" | "navigation">;
 
-export function TabBar({
-    state, descriptors, navigation
-}: Props) {
+export function TabBar({ state, descriptors, navigation }: Props) {
     const insets = useSafeAreaInsets();
     const centerIndex = Math.floor(state.routes.length / 2);
 
+    // no desktop, a navegação fica no AppHeader
+    if (useDesktop()) return null;
+
     return (
-        <View style={[styles.wrapper, { bottom: Math.max(insets.bottom, 16) + 12 }]} pointerEvents="box-none">
-            <View style={styles.pill}>
+        <View style={[styles.wrapper, { bottom: Math.max(insets.bottom, 16) + 12 }]}>
+            <View style={styles.pill} accessibilityRole="tablist">
                 {state.routes.map((route, index) => {
                     const { options } = descriptors[route.key];
                     const isFocused = state.index === index;
@@ -35,24 +34,30 @@ export function TabBar({
                         }
                     };
 
-                    const Icon = options.tabBarIcon;
                     const color = isCenter
                         ? colors.white["DEFAULT"]
                         : isFocused
-                            ? options.tabBarActiveTintColor ?? colors.primary["DEFAULT"]
-                            : options.tabBarInactiveTintColor ?? colors.muted_foreground["DEFAULT"];
+                            ? colors.primary["DEFAULT"]
+                            : colors.subtle_foreground["DEFAULT"];
 
                     return (
-                        <TouchableOpacity
+                        <Pressable
                             key={route.key}
                             onPress={onPress}
                             accessibilityRole="tab"
                             accessibilityState={{ selected: isFocused }}
+                            aria-selected={isFocused}
                             accessibilityLabel={options.title}
-                            style={isCenter ? [styles.center, isFocused && styles.centerFocused] : styles.item}
+                            style={({ pressed }) => [
+                                isCenter ? styles.center : styles.item,
+                                isCenter && isFocused && styles.centerFocused,
+                                pressed && styles.pressed,
+                            ]}
                         >
-                            {Icon?.({ focused: isFocused, color, size: 28 })}
-                        </TouchableOpacity>
+                            {isFocused && <View style={[styles.dot, { backgroundColor: color, top: isCenter ? 8 : 1 }]} />}
+                            {options.tabBarIcon?.({ focused: isFocused, color, size: 24 })}
+                            <Txt variant="micro" color={color}>{options.title}</Txt>
+                        </Pressable>
                     );
                 })}
             </View>
@@ -62,46 +67,50 @@ export function TabBar({
 
 const styles = StyleSheet.create({
     wrapper: {
+        pointerEvents: "box-none",
         position: "absolute",
         left: 0,
         right: 0,
         alignItems: "center",
     },
     pill: {
-        width: 268,
+        width: 300,
         height: 64,
-        paddingHorizontal: 12,
-        borderRadius: 32,
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
+        paddingHorizontal: 12,
+        borderRadius: 32,
         backgroundColor: colors.white["DEFAULT"],
-        shadowColor: colors.shadow["DEFAULT"],
-        shadowOpacity: opacities.shadow.medium,
-        shadowRadius: 16,
-        shadowOffset: { width: 0, height: 4 },
-        elevation: 6,
+        boxShadow: shadows.float,
     },
     item: {
-        width: 56,
+        width: 72,
         height: 56,
         alignItems: "center",
         justifyContent: "center",
+        gap: 2,
     },
     center: {
         width: 72,
         height: 72,
-        borderRadius: 36,
         alignItems: "center",
         justifyContent: "center",
+        gap: 2,
+        borderRadius: 36,
         backgroundColor: colors.primary["DEFAULT"],
-        shadowColor: colors.primary["DEFAULT"],
-        shadowOpacity: opacities.shadow.glow,
-        shadowRadius: 12,
-        shadowOffset: { width: 0, height: 4 },
-        elevation: 8,
+        boxShadow: shadows.glow,
     },
     centerFocused: {
         borderRadius: 20,
+    },
+    pressed: {
+        opacity: 0.8,
+    },
+    dot: {
+        position: "absolute",
+        width: 4,
+        height: 4,
+        borderRadius: 4,
     },
 });

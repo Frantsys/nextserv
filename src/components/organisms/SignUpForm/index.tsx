@@ -1,132 +1,73 @@
 import { useState } from "react";
-import { StyleSheet, View, Text } from "react-native";
-import { useRouter } from "expo-router";
 import { UserRound, MailIcon, LockIcon } from "lucide-react-native";
-import { InputGroup } from "@/components/molecules/InputGroup";
-import { colors, fonts } from "@/theme";
-import { validateSignUp } from "@/validation";
+import { useAuthFlow, useSubmit } from "@/auth";
 import { Button } from "@/components/atoms/Button";
-import { GoogleAuthButton } from "@/components/molecules/GoogleAuthButton";
+import { AuthAlternatives } from "@/components/molecules/AuthAlternatives";
+import { InputGroup } from "@/components/molecules/InputGroup";
+import { Notice } from "@/components/molecules/Notice";
+import { MIN_PASSWORD, validateSignUp } from "@/validation";
 
 export function SignUpForm() {
-    const router = useRouter();
+    const auth = useAuthFlow();
     const [username, setUsername] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [confirm, setConfirm] = useState("");
-    const [error, setError] = useState<string | null>(null);
+    const { errors, notice, sending, submit } = useSubmit("Não foi possível cadastrar");
 
-    const submit = () => {
-        const message = validateSignUp(username, email, password, confirm);
-        setError(message);
-        if (!message) router.replace("/(tabs)/home");
-    };
+    const signUp = () => submit(
+        validateSignUp(username, email, password, confirm),
+        () => auth.signUp(username.trim(), email.trim(), password),
+    );
 
-    return(
-            <View style={styles.container}>
-
-                <GoogleAuthButton />
-
-                <View style={styles.divider} />
-
-                <View style={styles.field}>
-                    <Text style={styles.label}>Nome de usuário</Text>
-                    <InputGroup
-                        value={username}
-                        onChangeText={setUsername}
-                        autoCapitalize="none"
-                        autoComplete="username"
-                        leftElements={<UserRound size={16} color={colors.muted_foreground["DEFAULT"]} />}
-                    />
-                </View>
-
-                <View style={styles.field}>
-                    <Text style={styles.label}>Email</Text>
-                    <InputGroup
-                        value={email}
-                        onChangeText={setEmail}
-                        keyboardType="email-address"
-                        autoCapitalize="none"
-                        autoComplete="email"
-                        leftElements={<MailIcon size={16} color={colors.muted_foreground["DEFAULT"]} />}
-                    />
-                </View>
-
-                <View style={styles.field}>
-                    <Text style={styles.label}>Senha</Text>
-                    <InputGroup
-                        value={password}
-                        onChangeText={setPassword}
-                        secureTextEntry
-                        autoComplete="new-password"
-                        leftElements={<LockIcon size={16} color={colors.muted_foreground["DEFAULT"]} />}
-                    />
-                </View>
-
-                <View style={styles.field}>
-                    <Text style={styles.label}>Confirmar Senha</Text>
-                    <InputGroup
-                        value={confirm}
-                        onChangeText={setConfirm}
-                        secureTextEntry
-                        autoComplete="new-password"
-                        onSubmitEditing={submit}
-                        leftElements={<LockIcon size={16} color={colors.muted_foreground["DEFAULT"]} />}
-                    />
-                </View>
-
-                {error && (
-                    <Text accessibilityRole="alert" style={styles.error}>
-                        {error}
-                    </Text>
-                )}
-
-                <Button
-                onPress={submit}
-                styles={error ? styles.submitWithError : styles.submit}
-                >
-                    <Text style={styles.primaryLabel}>
-                        Cadastrar
-                    </Text>
-                </Button>
-            </View>
-    )
+    return (
+        <>
+            {notice && <Notice type="error" {...notice} />}
+            <InputGroup
+                label="Nome de usuário"
+                icon={UserRound}
+                placeholder="Seu nome de usuário"
+                value={username}
+                onChangeText={setUsername}
+                error={errors.username}
+                autoCapitalize="none"
+                autoComplete="username"
+            />
+            <InputGroup
+                label="Email"
+                icon={MailIcon}
+                placeholder="nome@exemplo.com"
+                value={email}
+                onChangeText={setEmail}
+                error={errors.email}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+            />
+            <InputGroup
+                label="Senha"
+                icon={LockIcon}
+                placeholder="Sua senha"
+                value={password}
+                onChangeText={setPassword}
+                error={errors.password}
+                help={`Pelo menos ${MIN_PASSWORD} caracteres`}
+                secureTextEntry
+                autoComplete="new-password"
+            />
+            <InputGroup
+                label="Confirmar senha"
+                icon={LockIcon}
+                placeholder="Repita a senha"
+                value={confirm}
+                onChangeText={setConfirm}
+                error={errors.confirm}
+                secureTextEntry
+                autoComplete="new-password"
+                onSubmitEditing={signUp}
+            />
+            <Button label={sending ? "Cadastrando..." : "Cadastrar"} onPress={signUp} disabled={sending} />
+            <AuthAlternatives question="Já tem conta?" linkLabel="Entrar" onLink={() => auth.switchTo("/login")} />
+        </>
+    );
 }
-
-const styles = StyleSheet.create({
-    container: {
-        width: "100%",
-        height: "95%",
-        display: "flex",
-        gap: 12,
-    },
-    divider: {
-        width: "100%",
-        height: 1,
-        backgroundColor: colors.border["80"],
-        marginBlock: 2,
-    },
-    field: {
-        display: "flex",
-        gap: 4,
-    },
-    label: {
-        fontFamily: fonts.sans.medium,
-    },
-    error: {
-        fontFamily: fonts.sans.regular,
-        fontSize: 13,
-        color: colors.destructive["DEFAULT"],
-    },
-    submit: {
-        marginTop: 32,
-    },
-    submitWithError: {
-        marginTop: 12,
-    },
-    primaryLabel: {
-        fontFamily: fonts.sans.medium,
-        fontSize: 16,
-        color: colors.white["DEFAULT"],
-    },
-});

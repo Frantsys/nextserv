@@ -7,7 +7,12 @@ include:
 services:
 
   web:
-    build: .
+    build:
+      context: .
+      args:
+        # API_PORT de api/.env não chega aqui: para trocar a porta, defina-a no shell ou no .env da raiz
+        EXPO_PUBLIC_API_URL: ${EXPO_PUBLIC_API_URL:-http://localhost:${API_PORT:-8080}}
+        EXPO_PUBLIC_MAP_STYLE_URL: ${EXPO_PUBLIC_MAP_STYLE_URL:-}
     restart: unless-stopped
     ports:
       - "${WEB_PORT:-3000}:8080"

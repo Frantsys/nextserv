@@ -1,184 +1,193 @@
-import { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Image } from "expo-image";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Heart, MapPin, Search } from "lucide-react-native";
-import { useFavoriteIds } from "@/favorites";
-import { EstablishmentCard } from "@/components/molecules/EstablishmentCard";
+import { useEffect, useState } from "react";
+import { StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
+import { Heart, LocateFixed, Search, SearchX, Store } from "lucide-react-native";
+import { Button } from "@/components/atoms/Button";
+import { Chip } from "@/components/atoms/Chip";
+import { IconButton } from "@/components/atoms/IconButton";
+import { Txt } from "@/components/atoms/Txt";
+import { EmptyState } from "@/components/molecules/EmptyState";
+import { EstablishmentCard, EstablishmentCardSkeletons } from "@/components/molecules/EstablishmentCard";
 import { InputGroup } from "@/components/molecules/InputGroup";
-import { ESTABLISHMENTS } from "@/mocks";
-import { assets, colors, fonts, opacities } from "@/theme";
+import { LoadError } from "@/components/molecules/LoadError";
+import { GuestDialog } from "@/components/organisms/GuestDialog";
+import { pinOf } from "@/components/organisms/Map/shared";
+import { MapLayout } from "@/components/templates/MapLayout";
+import { Bbox, useEstablishments } from "@/establishments";
+import { useFavoriteIds } from "@/favorites";
+import { useLocation } from "@/location";
+import { useSignedIn } from "@/session";
+import { colors } from "@/theme";
+import { showToast } from "@/toast";
+import { useDesktop } from "@/useDesktop";
+
+const DEBOUNCE_MS = 300;
 
 export default function SearchScreen() {
-    const insets = useSafeAreaInsets();
+    const router = useRouter();
+    const desktop = useDesktop();
+    const signedIn = useSignedIn();
+    const [text, setText] = useState("");
     const [query, setQuery] = useState("");
-    const [onlyFavorites, setOnlyFavorites] = useState(false);
-    const favorites = useFavoriteIds();
+    const [hoveredId, setHoveredId] = useState<string | null>(null);
+    const [favoritesChip, setFavoritesChip] = useState(false);
+    const [askLogin, setAskLogin] = useState(false);
+    const [favorites] = useFavoriteIds();
+    const { granted, coords, request } = useLocation();
+    // área que a pessoa escolheu no mapa, e a que ela está vendo desde que o moveu
+    const [area, setArea] = useState<Bbox | null>(null);
+    const [seen, setSeen] = useState<Bbox | null>(null);
+    const [frames, setFrames] = useState(0);
 
-    const normalized = query.trim().toLowerCase();
-    const results = ESTABLISHMENTS.filter((item) =>
-        (!onlyFavorites || favorites.includes(item.id)) && (
-            item.displayName.toLowerCase().includes(normalized) ||
-            item.category.toLowerCase().includes(normalized) ||
-            item.services.some((service) => service.name.toLowerCase().includes(normalized))
-        )
-    );
+    const onlyFavorites = signedIn && favoritesChip;
+    // não espera o GPS: a lista aparece sem distância e se atualiza quando a posição chega
+    const { items, total, loading, error, loadMore, retry } =
+        useEstablishments({ query, coords, favorites: onlyFavorites, area }, granted !== null);
+    const empty = items?.length === 0 && !error;
+    const chipColor = onlyFavorites ? colors.white["DEFAULT"] : colors.foreground["DEFAULT"];
+
+    useEffect(() => {
+        const timer = setTimeout(() => setQuery(text.trim()), DEBOUNCE_MS);
+        return () => clearTimeout(timer);
+    }, [text]);
+
+    function searchEverywhere() {
+        setArea(null);
+        setSeen(null);
+        setFrames((count) => count + 1);
+    }
+
+    async function locate() {
+        if (!(await request())) return;
+        searchEverywhere();
+        showToast("info", "Mostrando a distância de cada local até você.");
+    }
 
     return (
-        <View style={styles.container}>
-            <Image source={assets.mapBackground} style={styles.map} contentFit="cover" />
-            <View style={styles.pin}>
-                <MapPin size={28} color={colors.white["DEFAULT"]} fill={colors.primary["DEFAULT"]} />
-            </View>
-
-            <View style={[styles.controls, { top: insets.top + 24 }]}>
-                <View style={styles.searchBar}>
-                    <InputGroup
-                        value={query}
-                        onChangeText={setQuery}
-                        placeholder="Pesquisar serviço ou local"
-                        placeholderTextColor={colors.subtle_foreground["DEFAULT"]}
-                        style={styles.input}
-                        leftElements={<Search size={20} color={colors.subtle_foreground["DEFAULT"]} />}
-                    />
-                </View>
-                <Pressable style={styles.locate} onPress={() => setQuery("")} accessibilityRole="button" accessibilityLabel="Usar minha localização">
-                    <MapPin size={28} color={colors.white["DEFAULT"]} fill={colors.unavailable_accent["DEFAULT"]} />
-                </Pressable>
-            </View>
-
-            <View style={styles.sheet}>
-                <ScrollView contentContainerStyle={styles.sheetContent}>
-                    <View style={styles.titleRow}>
-                        <Text style={styles.title}>
-                            Exibindo {results.length} {results.length === 1 ? "resultado" : "resultados"}
-                        </Text>
-                        <Pressable
-                            onPress={() => setOnlyFavorites((v) => !v)}
-                            style={[styles.chip, onlyFavorites && styles.chipActive]}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected: onlyFavorites }}
-                            accessibilityLabel="Mostrar só favoritos"
-                        >
-                            <Heart
-                                size={14}
-                                color={onlyFavorites ? colors.white["DEFAULT"] : colors.primary["DEFAULT"]}
-                                fill={onlyFavorites ? colors.white["DEFAULT"] : "none"}
+        <>
+            <MapLayout
+                pins={(items ?? []).map((item) => pinOf(item, item.id === hoveredId))}
+                you={coords}
+                // com uma área escolhida, o mapa fica onde a pessoa o pôs; buscando, espera os resultados
+                fit={!area && !!items}
+                frameKey={frames}
+                onPinPress={(id) => router.push({ pathname: "/establishment/[id]", params: { id } })}
+                onMove={setSeen}
+                mapAction={seen && (
+                    <Button variant="outline" label="Buscar nesta área" onPress={() => {
+                        setArea(seen);
+                        setSeen(null);
+                    }} />
+                )}
+                mapHeight={260}
+                hasTabBar
+                controls={
+                    <View style={styles.controls}>
+                        <View style={styles.search}>
+                            <InputGroup
+                                label="Pesquisar serviço ou local"
+                                hideLabel
+                                icon={Search}
+                                placeholder="Pesquisar serviço ou local"
+                                value={text}
+                                onChangeText={setText}
+                                onClear={() => setText("")}
+                                clearLabel="Limpar busca"
+                                returnKeyType="search"
+                                floating={!desktop}
                             />
-                            <Text style={[styles.chipText, onlyFavorites && { color: colors.white["DEFAULT"] }]}>Favoritos</Text>
-                        </Pressable>
+                        </View>
+                        <IconButton
+                            variant="floating"
+                            icon={LocateFixed}
+                            color={colors.primary["DEFAULT"]}
+                            label="Usar minha localização"
+                            onPress={locate}
+                        />
                     </View>
-                    {results.length === 0 && <Text style={styles.empty}>Nenhum local encontrado.</Text>}
-                    {results.map((item) => (
-                        <EstablishmentCard key={item.id} item={item} favorite={favorites.includes(item.id)} />
-                    ))}
-                </ScrollView>
-            </View>
-        </View>
+                }
+            >
+                <View style={styles.titleRow}>
+                    <View accessibilityLiveRegion="polite" style={styles.title}>
+                        {total > 0 && (
+                            <Txt variant="h1" level={1}>{total} {total === 1 ? "resultado" : "resultados"}</Txt>
+                        )}
+                    </View>
+                    <Chip
+                        selected={onlyFavorites}
+                        onPress={() => (signedIn ? setFavoritesChip(!favoritesChip) : setAskLogin(true))}
+                        accessibilityLabel="Mostrar só favoritos"
+                        style={styles.chip}
+                    >
+                        <Heart size={20} color={chipColor} fill={onlyFavorites ? chipColor : "none"} />
+                        <Txt variant="label" color={chipColor}>Favoritos</Txt>
+                    </Chip>
+                </View>
+                {area && <Button variant="text" label="Buscar em todo lugar" onPress={searchEverywhere} />}
+                {!items && !error && <EstablishmentCardSkeletons count={4} label="Carregando locais" />}
+                {empty && (query ? (
+                    <EmptyState
+                        icon={SearchX}
+                        level={1}
+                        title="Nenhum local encontrado"
+                        text={`Não achamos nada para "${query}". Tente outro serviço ou local.`}
+                        action={{ label: "Limpar busca", onPress: () => setText("") }}
+                    />
+                ) : area ? (
+                    <EmptyState icon={SearchX} level={1} title="Nenhum local nesta área" text="Mova o mapa ou busque em todo lugar." />
+                ) : onlyFavorites ? (
+                    <EmptyState
+                        icon={Heart}
+                        level={1}
+                        title="Você ainda não tem favoritos"
+                        text="Toque no coração de um local para salvar aqui."
+                        action={{ label: "Ver todos os locais", onPress: () => setFavoritesChip(false) }}
+                    />
+                ) : (
+                    <EmptyState icon={Store} level={1} title="Nenhum local por aqui ainda" />
+                ))}
+                {items?.map((item) => (
+                    <EstablishmentCard key={item.id} item={item} favorite={favorites.includes(item.id)}
+                        onHoverChange={(hovered) => setHoveredId(hovered ? item.id : null)}
+                    />
+                ))}
+                {error && <LoadError error={error} onRetry={retry} compact={!!items?.length} level={1} />}
+                {items && !error && items.length < total && (
+                    <Button variant="outline" label="Mostrar mais" disabled={loading} onPress={loadMore} />
+                )}
+            </MapLayout>
+            <GuestDialog
+                visible={askLogin}
+                title="Entre para salvar favoritos"
+                text="Seus favoritos ficam salvos na sua conta."
+                returnTo={{ next: "search" }}
+                onClose={() => setAskLogin(false)}
+            />
+        </>
     );
 }
 
 const styles = StyleSheet.create({
-    container: {
-        flex: 1,
-        backgroundColor: colors.background["DEFAULT"],
-    },
-    map: {
-        position: "absolute",
-        top: 0,
-        left: 0,
-        right: 0,
-        height: 380,
-    },
-    pin: {
-        position: "absolute",
-        left: "70%",
-        top: 158,
-    },
     controls: {
-        position: "absolute",
-        left: 36,
-        right: 36,
-        zIndex: 2,
-        gap: 12,
-        alignItems: "flex-end",
+        flexDirection: "row",
+        gap: 8,
     },
-    searchBar: {
-        alignSelf: "stretch",
-        borderRadius: 32,
-        backgroundColor: colors.white["DEFAULT"],
-        shadowColor: colors.shadow["DEFAULT"],
-        shadowOpacity: opacities.shadow.medium,
-        shadowRadius: 10,
-        shadowOffset: { width: 0, height: 2 },
-        elevation: 4,
-    },
-    input: {
-        minHeight: 48,
-    },
-    locate: {
-        width: 60,
-        height: 60,
-        borderRadius: 30,
-        alignItems: "center",
-        justifyContent: "center",
-        backgroundColor: colors.white["DEFAULT"],
-        shadowColor: colors.shadow["DEFAULT"],
-        shadowOpacity: opacities.shadow.medium,
-        shadowRadius: 10,
-        shadowOffset: { width: 0, height: 2 },
-        elevation: 4,
-    },
-    sheet: {
+    search: {
         flex: 1,
-        marginTop: 355,
-        borderTopLeftRadius: 24,
-        borderTopRightRadius: 24,
-        backgroundColor: colors.white["DEFAULT"],
-        shadowColor: colors.shadow["DEFAULT"],
-        shadowOpacity: opacities.shadow.soft,
-        shadowRadius: 12,
-        shadowOffset: { width: 0, height: -2 },
-        elevation: 4,
-    },
-    sheetContent: {
-        paddingHorizontal: 32,
-        paddingTop: 32,
-        paddingBottom: 140,
-        gap: 20,
-    },
-    title: {
-        fontFamily: fonts.sans.medium,
-        fontSize: 16,
-        color: colors.foreground["DEFAULT"],
     },
     titleRow: {
         flexDirection: "row",
         alignItems: "center",
-        justifyContent: "space-between",
-        paddingBottom: 8,
+        gap: 12,
+    },
+    title: {
+        flex: 1,
     },
     chip: {
+        height: 44,
         flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        paddingVertical: 6,
-        paddingHorizontal: 12,
-        borderRadius: 16,
-        borderWidth: 1,
-        borderColor: colors.primary["DEFAULT"],
-    },
-    chipActive: {
-        backgroundColor: colors.primary["DEFAULT"],
-    },
-    chipText: {
-        fontFamily: fonts.sans.medium,
-        fontSize: 13,
-        color: colors.primary["DEFAULT"],
-    },
-    empty: {
-        fontFamily: fonts.sans.regular,
-        fontSize: 14,
-        color: colors.muted_foreground["DEFAULT"],
+        gap: 8,
+        paddingHorizontal: 16,
+        borderRadius: 32,
     },
 });

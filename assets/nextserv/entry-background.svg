@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1440" height="900" viewBox="0 0 1440 900">
+  <defs>
+    <clipPath id="clip0">
+      <rect width="1440" height="900"/>
+    </clipPath>
+  </defs>
+  <g>
+    <rect width="1440" height="900" fill="#2563EB"/>
+    <g clip-path="url(#clip0)">
+      <g transform="translate(84.6, -216)">
+        <path d="M0 0L0 1332" fill="none" stroke="#1D4ED8" stroke-width="14.4"/>
+      </g>
+      <g transform="translate(307.8, -216)">
+        <path d="M0 0L0 1332" fill="none" stroke="#1D4ED8" stroke-width="14.4"/>
+      </g>
+      <g transform="translate(484.2, -216)">
+        <path d="M0 0L0 1332" fill="none" stroke="#1D4ED8" stroke-width="14.4"/>
+      </g>
+      <g transform="translate(761.4, -216)">
+        <path d="M0 0L0 1332" fill="none" stroke="#1D4ED8" stroke-width="14.4"/>
+      </g>
+      <g transform="translate(959.4, -216)">
+        <path d="M0 0L0 1332" fill="none" stroke="#1D4ED8" stroke-width="14.4"/>
+      </g>
+      <g transform="translate(1200.6, -216)">
+        <path d="M0 0L0 1332" fill="none" stroke="#1D4ED8" stroke-width="14.4"/>
+      </g>
+      <g transform="translate(1359, -216)">
+        <path d="M0 0L0 1332" fill="none" stroke="#1D4ED8" stroke-width="14.4"/>
+      </g>
+      <g transform="translate(-36, -88.2)">
+        <path d="M0 0L1512 0" fill="none" stroke="#1D4ED8" stroke-width="14.4"/>
+      </g>
+      <g transform="translate(-36, 109.8)">
+        <path d="M0 0L1512 0" fill="none" stroke="#1D4ED8" stroke-width="14.4"/>
+      </g>
+      <g transform="translate(-36, 264.6)">
+        <path d="M0 0L1512 0" fill="none" stroke="#1D4ED8" stroke-width="14.4"/>
+      </g>
+      <g transform="translate(-36, 487.8)">
+        <path d="M0 0L1512 0" fill="none" stroke="#1D4ED8" stroke-width="14.4"/>
+      </g>
+      <g transform="translate(-36, 664.2)">
+        <path d="M0 0L1512 0" fill="none" stroke="#1D4ED8" stroke-width="14.4"/>
+      </g>
+      <g transform="translate(-36, 869.4)">
+        <path d="M0 0L1512 0" fill="none" stroke="#1D4ED8" stroke-width="14.4"/>
+      </g>
+      <g transform="translate(-36, 1056.6)">
+        <path d="M0 0L1512 0" fill="none" stroke="#1D4ED8" stroke-width="14.4"/>
+      </g>
+      <g transform="translate(72, -216)">
+        <path d="M0 1332L936 0" fill="none" stroke="#1D4ED8" stroke-width="36"/>
+      </g>
+      <g transform="translate(-36, 540)">
+        <path d="M0 54C396 -36 792 126 1512 0" fill="none" stroke="#1D4ED8" stroke-width="28.8"/>
+      </g>
+      <g transform="translate(1111.18, -216)">
+        <path d="M4.82 0C-31.18 396 148.82 792 76.82 1332" fill="none" stroke="#1D4ED8" stroke-width="21.6"/>
+      </g>
+    </g>
+  </g>
+</svg>

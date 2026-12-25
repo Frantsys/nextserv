@@ -1,241 +1,175 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Button } from "@/components/atoms/Button";
+import { useState } from "react";
+import { Linking, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ChevronLeft, Heart, Star, Store } from "lucide-react-native";
-import { useEffect, useState } from "react";
-import Toast from "react-native-toast-message";
-import { ESTABLISHMENTS, SCHEDULES } from "@/mocks";
-import { isFavorite, setFavorite } from "@/favorites";
-import { WEEK_SHORT, addMinutes, addSchedule, overlaps, toDay, useSavedSchedules } from "@/schedules";
-import { ServiceDto } from "@/types";
-import { colors, fonts } from "@/theme";
+import { ChevronLeft, CircleCheck, Heart, MapPin, Navigation, SearchX, Star, Store } from "lucide-react-native";
+import { ApiError } from "@/api";
+import { ReturnParams } from "@/auth";
+import { Button } from "@/components/atoms/Button";
+import { IconButton } from "@/components/atoms/IconButton";
+import { Txt } from "@/components/atoms/Txt";
+import { EmptyState } from "@/components/molecules/EmptyState";
+import { EstablishmentCardSkeletons } from "@/components/molecules/EstablishmentCard";
+import { LoadError } from "@/components/molecules/LoadError";
+import { AppHeader } from "@/components/organisms/AppHeader";
+import { Booking } from "@/components/organisms/Booking";
+import { GuestDialog } from "@/components/organisms/GuestDialog";
+import { pinOf } from "@/components/organisms/Map/shared";
+import { MapLayout } from "@/components/templates/MapLayout";
+import { useEstablishment } from "@/establishments";
+import { setFavorite, useFavoriteIds } from "@/favorites";
+import { formatAddress, formatPrice, formatRating } from "@/format";
+import { useLocation } from "@/location";
+import { useSignedIn } from "@/session";
+import { colors, shadows } from "@/theme";
+import { showToast } from "@/toast";
+import { useDesktop } from "@/useDesktop";
 
-const BOOKING_DAYS = 7;
-const OPENING_HOUR = 8;
-const CLOSING_HOUR = 18;
-
-// começa amanhã para não oferecer horário que já passou
-const DAYS = Array.from({ length: BOOKING_DAYS }, (_, i) => {
-    const d = new Date();
-    d.setDate(d.getDate() + i + 1);
-    return d;
-});
-const TIMES = Array.from({ length: CLOSING_HOUR - OPENING_HOUR }, (_, i) => `${OPENING_HOUR + i}:00`);
-
-type ChipProps = { label: string; selected: boolean; disabled?: boolean; onPress: () => void };
-
-function Chip({ label, selected, disabled = false, onPress }: ChipProps) {
-    return (
-        <Pressable
-            onPress={onPress}
-            disabled={disabled}
-            style={[styles.chip, selected && styles.chipSelected, disabled && styles.chipDisabled]}
-            accessibilityRole="button"
-            accessibilityState={{ selected, disabled }}
-        >
-            <Text style={[styles.chipText, selected && styles.chipTextSelected, disabled && styles.chipTextDisabled]}>
-                {label}
-            </Text>
-        </Pressable>
-    );
-}
+const subtle = colors.subtle_foreground["DEFAULT"];
 
 export default function EstablishmentDetails() {
     const router = useRouter();
-    const insets = useSafeAreaInsets();
-    const { id } = useLocalSearchParams<{ id: string }>();
-    // shortcut: busca nos mocks, trocar pela API quando existir
-    const item = ESTABLISHMENTS.find((e) => e.id === id);
-    const [favorite, setFavoriteState] = useState(false);
-    const [bookingId, setBookingId] = useState<string | null>(null);
-    const [day, setDay] = useState<string | null>(null);
-    const [time, setTime] = useState<string | null>(null);
-    const [saved, setSaved] = useSavedSchedules();
-    const booked = [...SCHEDULES, ...saved];
+    const desktop = useDesktop();
+    const signedIn = useSignedIn();
+    const { id, service: serviceId, day, time } = useLocalSearchParams<ReturnParams & { id: string }>();
+    const { data, error, retry } = useEstablishment(id);
+    // 400 é um id malformado, vindo de um link
+    const notFound = error?.status === 404 || error?.status === 400;
+    const item = notFound ? undefined : data;
+    const service = item?.services.find((s) => s.id === serviceId);
+    const [favorites, setFavorites] = useFavoriteIds();
+    const [askLogin, setAskLogin] = useState(false);
+    const [savingFavorite, setSavingFavorite] = useState(false);
+    const { coords } = useLocation();
+    const favorite = favorites.includes(id);
 
-    useEffect(() => {
-        if (id) isFavorite(id).then(setFavoriteState);
-    }, [id]);
+    const goHome = () => router.dismissTo("/(tabs)/home");
+    const back = () => (router.canGoBack() ? router.back() : goHome());
+    const closeBooking = () =>
+        router.canGoBack() ? router.back() : router.replace({ pathname: "/establishment/[id]", params: { id } });
+
+    // abre o aplicativo de mapas, se houver, ou o navegador
+    const openRoute = () => item && Linking.openURL(
+        `https://www.google.com/maps/dir/?api=1&destination=${item.latitude},${item.longitude}`,
+    ).catch(() => showToast("error", "Não foi possível abrir a rota."));
 
     async function toggleFavorite() {
-        const value = !favorite;
-        setFavoriteState(value);
+        if (!signedIn) return setAskLogin(true);
+        if (savingFavorite) return;
+        let failedStatus: number | null = null;
+        setSavingFavorite(true);
         try {
-            await setFavorite(id, value);
-            Toast.show({
-                type: "success",
-                text1: "Sucesso!",
-                text2: value ? "Salvo nos favoritos" : "Removido dos favoritos",
-            });
-        } catch (error) {
-            console.log("Erro ao salvar favorito", error);
-            setFavoriteState(!value);
-            Toast.show({ type: "error", text1: "Erro", text2: "Não foi possível salvar" });
+            await setFavorite(id, !favorite);
+        } catch (failure) {
+            failedStatus = (failure as ApiError).status;
         }
-    }
-
-    function openBooking(serviceId: string) {
-        setBookingId(serviceId);
-        setDay(null);
-        setTime(null);
-    }
-
-    const slotOf = (service: ServiceDto, slotDay: string, start: string) => ({
-        day: slotDay,
-        start_time: start,
-        end_time: addMinutes(start, Number(service.duration_minutes)),
-    });
-
-    const isTaken = (service: ServiceDto, start: string) =>
-        !!day && booked.some((other) => overlaps(slotOf(service, day, start), other));
-
-    async function confirmBooking(service: ServiceDto) {
-        if (!item || !day || !time) return;
-        const schedule = {
-            id: Date.now().toString(),
-            ...slotOf(service, day, time),
-            state: "pending" as const,
-            service,
-            establishment: { id: item.id, slug: item.slug, displayName: item.displayName, category: item.category },
-        };
-        try {
-            if (!(await addSchedule(schedule))) {
-                Toast.show({ type: "error", text1: "Horário ocupado", text2: "Você já tem um agendamento nesse horário" });
-                return;
-            }
-            setSaved([...saved, schedule]);
-            setBookingId(null);
-            Toast.show({ type: "success", text1: "Agendamento criado", text2: `${service.name} às ${time}` });
-        } catch (error) {
-            console.log("Erro ao salvar agendamento", error);
-            Toast.show({ type: "error", text1: "Erro", text2: "Não foi possível agendar" });
+        setSavingFavorite(false);
+        if (failedStatus === null) {
+            setFavorites((ids) => (favorite ? ids.filter((other) => other !== id) : [...ids, id]));
+            showToast("success", favorite ? "Removido dos favoritos" : "Salvo nos favoritos");
+        } else if (failedStatus !== 401) {
+            // no 401 a sessão já avisou que terminou
+            showToast("error", "Não foi possível salvar");
         }
     }
 
     return (
-        <View style={[styles.container, { paddingTop: insets.top + 16 }]}>
-            <Button
-                variant="outline"
-                styles={styles.backButton}
-                accessibilityLabel="Voltar"
-                onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/home"))}
-            >
-                <ChevronLeft size={24} color={colors.foreground["DEFAULT"]} />
-            </Button>
-
-            {!item ? (
-                <Text style={styles.empty}>Estabelecimento não encontrado.</Text>
-            ) : (
-                <ScrollView contentContainerStyle={styles.content}>
-                    <View style={styles.header}>
-                        <View style={styles.icon}>
-                            <Store size={32} color={colors.primary["DEFAULT"]} strokeWidth={1.8} />
-                        </View>
-                        <View style={styles.headerText}>
-                            <Text style={styles.title}>{item.displayName}</Text>
-                            <Text style={styles.muted}>{item.category}</Text>
-                        </View>
-                        <View style={styles.rating}>
-                            <Star size={16} color={colors.rating["DEFAULT"]} fill={colors.rating["DEFAULT"]} />
-                            <Text style={styles.ratingText}>{item.rating.toFixed(1).replace(".", ",")}</Text>
-                        </View>
+        <View style={styles.screen}>
+            {desktop && <AppHeader />}
+            <MapLayout
+                pins={item ? [pinOf(item, true)] : []}
+                you={coords}
+                mapHeight={320}
+                controls={
+                    <View style={styles.back}>
+                        <IconButton icon={ChevronLeft} label="Voltar" onPress={back} />
                     </View>
-
-                    <Text style={styles.muted}>
-                        {item.address.street}, {item.address.number} - {item.address.district}, {item.address.city}
-                    </Text>
-
-                    <Button variant={favorite ? "primary" : "outline"} onPress={toggleFavorite}>
-                        <View style={styles.favoriteInner}>
-                            <Heart
-                                size={20}
-                                color={favorite ? colors.white["DEFAULT"] : colors.primary["DEFAULT"]}
-                                fill={favorite ? colors.white["DEFAULT"] : "none"}
-                            />
-                            <Text style={[styles.favoriteLabel, favorite && { color: colors.white["DEFAULT"] }]}>
-                                {favorite ? "Remover dos favoritos" : "Favoritar"}
-                            </Text>
-                        </View>
-                    </Button>
-
-                    <Text style={styles.section}>Serviços</Text>
-                    {item.services.map((s) => (
-                        <View key={s.id} style={styles.service}>
-                            <View style={styles.serviceRow}>
-                                <View>
-                                    <Text style={styles.serviceName}>{s.name}</Text>
-                                    <Text style={styles.muted}>{s.duration_minutes} min</Text>
-                                </View>
-                                <Text style={styles.price}>R$ {s.price.toFixed(2).replace(".", ",")}</Text>
+                }
+                aside={item && service && (
+                    <Booking key={service.id} item={item} service={service} initialDay={day} initialTime={time} onClose={closeBooking} />
+                )}
+            >
+                {notFound ? (
+                    <EmptyState
+                        icon={SearchX}
+                        level={1}
+                        title="Estabelecimento não encontrado"
+                        text="Ele pode ter saído do NextServ."
+                        action={{ label: "Voltar ao início", onPress: goHome }}
+                    />
+                ) : !item ? (
+                    error
+                        ? <LoadError error={error} onRetry={retry} level={1} />
+                        : <EstablishmentCardSkeletons count={1} label="Carregando estabelecimento" />
+                ) : (
+                    <>
+                        <View style={styles.header}>
+                            <View style={styles.icon}>
+                                <Store size={32} color={colors.primary["DEFAULT"]} />
                             </View>
-
-                            {bookingId !== s.id ? (
-                                <Button variant="outline" onPress={() => openBooking(s.id)}>
-                                    <Text style={styles.outlineLabel}>Agendar</Text>
-                                </Button>
-                            ) : (
-                                <View style={styles.booking}>
-                                    <Text style={styles.bookingLabel}>Dia</Text>
-                                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-                                        {DAYS.map((d) => (
-                                            <Chip
-                                                key={toDay(d)}
-                                                label={`${WEEK_SHORT[d.getDay()]} ${d.getDate()}`}
-                                                selected={toDay(d) === day}
-                                                onPress={() => {
-                                                    setDay(toDay(d));
-                                                    setTime(null);
-                                                }}
-                                            />
-                                        ))}
-                                    </ScrollView>
-                                    <Text style={styles.bookingLabel}>Horário</Text>
-                                    <View style={styles.timeGrid}>
-                                        {TIMES.map((t) => (
-                                            <Chip
-                                                key={t}
-                                                label={t}
-                                                selected={t === time}
-                                                disabled={isTaken(s, t)}
-                                                onPress={() => setTime(t)}
-                                            />
-                                        ))}
-                                    </View>
-                                    <View style={styles.bookingActions}>
-                                        <Button variant="light" onPress={() => setBookingId(null)}>
-                                            <Text style={styles.outlineLabel}>Cancelar</Text>
-                                        </Button>
-                                        <Button disabled={!day || !time} onPress={() => confirmBooking(s)}>
-                                            <Text style={[styles.primaryLabel, (!day || !time) && styles.labelDisabled]}>
-                                                Confirmar
-                                            </Text>
-                                        </Button>
-                                    </View>
+                            <View style={styles.main}>
+                                <Txt variant="h1" level={1}>{item.displayName}</Txt>
+                                <View style={styles.inline}>
+                                    <Star size={16} color={colors.rating["DEFAULT"]} fill={colors.rating["DEFAULT"]} />
+                                    <Txt variant="bodySm" color={subtle}>{item.rating === null ? "Novo" : `${formatRating(item.rating)} (${item.rating_count})`} · {item.category}</Txt>
                                 </View>
-                            )}
+                            </View>
+                            <IconButton
+                                icon={Heart}
+                                color={colors.primary["DEFAULT"]}
+                                filled={favorite}
+                                label={favorite ? "Remover dos favoritos" : "Favoritar"}
+                                onPress={toggleFavorite}
+                            />
                         </View>
-                    ))}
-                </ScrollView>
-            )}
+                        <View style={[styles.inline, styles.address]}>
+                            <MapPin size={20} color={subtle} />
+                            <Txt color={subtle} style={styles.main}>{formatAddress(item.address)}, {item.address.city}</Txt>
+                        </View>
+                        <Button variant="outline" label="Como chegar" icon={<Navigation size={20} color={colors.foreground["DEFAULT"]} />} onPress={openRoute} />
+                        <View style={styles.divider} />
+                        <Txt variant="h2" level={2}>Serviços</Txt>
+                        {item.services.length === 0 && <Txt color={subtle}>Nenhum serviço disponível no momento.</Txt>}
+                        {item.services.map((s) => {
+                            const selected = s.id === service?.id;
+                            return (
+                                <View key={s.id} style={[styles.service, selected && styles.serviceSelected]}>
+                                    <View style={styles.main}>
+                                        <Txt variant="h3" level={3}>{s.name}</Txt>
+                                        <Txt variant="bodySm" color={subtle}>{s.duration_minutes} min</Txt>
+                                        <Txt variant="h3">{formatPrice(s.price)}</Txt>
+                                    </View>
+                                    {selected ? (
+                                        <CircleCheck size={24} color={colors.primary["DEFAULT"]} accessibilityLabel="Selecionado" />
+                                    ) : (
+                                        <Button
+                                            label="Agendar"
+                                            accessibilityLabel={`Agendar ${s.name}`}
+                                            onPress={() => router.push({ pathname: "/establishment/[id]", params: { id, service: s.id } })}
+                                        />
+                                    )}
+                                </View>
+                            );
+                        })}
+                    </>
+                )}
+            </MapLayout>
+            <GuestDialog
+                visible={askLogin}
+                title="Entre para salvar favoritos"
+                text="Seus favoritos ficam salvos na sua conta."
+                returnTo={{ id, service: serviceId }}
+                onClose={() => setAskLogin(false)}
+            />
         </View>
     );
 }
 
 const styles = StyleSheet.create({
-    container: {
+    screen: {
         flex: 1,
-        paddingHorizontal: 24,
-        backgroundColor: colors.background["DEFAULT"],
     },
-    backButton: {
-        width: 48,
-        height: 48,
-        marginBottom: 16,
-    },
-    content: {
-        gap: 16,
-        paddingBottom: 32,
+    back: {
+        alignSelf: "flex-start",
     },
     header: {
         flexDirection: "row",
@@ -250,134 +184,38 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         backgroundColor: colors.primary_soft["DEFAULT"],
     },
-    headerText: {
+    main: {
         flex: 1,
+        minWidth: 0,
     },
-    title: {
-        fontFamily: fonts.heading.semiBold,
-        fontSize: 22,
-        color: colors.foreground["DEFAULT"],
-    },
-    rating: {
+    inline: {
         flexDirection: "row",
         alignItems: "center",
         gap: 4,
     },
-    ratingText: {
-        fontFamily: fonts.sans.medium,
-        fontSize: 14,
-        color: colors.foreground["DEFAULT"],
-    },
-    muted: {
-        fontFamily: fonts.sans.regular,
-        fontSize: 13,
-        color: colors.subtle_foreground["DEFAULT"],
-    },
-    favoriteInner: {
-        flexDirection: "row",
-        alignItems: "center",
+    address: {
         gap: 8,
     },
-    favoriteLabel: {
-        fontFamily: fonts.heading.semiBold,
-        fontSize: 16,
-        color: colors.primary["DEFAULT"],
-    },
-    section: {
-        marginTop: 8,
-        fontFamily: fonts.sans.medium,
-        fontSize: 16,
-        color: colors.foreground["DEFAULT"],
+    divider: {
+        height: 1,
+        marginVertical: 8,
+        backgroundColor: colors.border["80"],
     },
     service: {
-        gap: 12,
-        padding: 16,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: colors.border["80"],
-        backgroundColor: colors.white["DEFAULT"],
-    },
-    serviceRow: {
         flexDirection: "row",
-        justifyContent: "space-between",
         alignItems: "center",
-    },
-    booking: {
-        gap: 8,
-    },
-    bookingLabel: {
-        fontFamily: fonts.sans.medium,
-        fontSize: 13,
-        color: colors.foreground["DEFAULT"],
-    },
-    chips: {
-        gap: 8,
-    },
-    timeGrid: {
-        flexDirection: "row",
-        flexWrap: "wrap",
-        gap: 8,
-    },
-    chip: {
-        paddingVertical: 8,
-        paddingHorizontal: 12,
+        gap: 12,
+        padding: 15,
         borderRadius: 16,
         borderWidth: 1,
-        borderColor: colors.border["DEFAULT"],
-        backgroundColor: colors.white["DEFAULT"],
-    },
-    chipSelected: {
-        borderColor: colors.primary["DEFAULT"],
-        backgroundColor: colors.primary["DEFAULT"],
-    },
-    chipDisabled: {
         borderColor: colors.border["80"],
-        backgroundColor: colors.muted["DEFAULT"],
+        backgroundColor: colors.white["DEFAULT"],
+        boxShadow: shadows.card,
     },
-    chipText: {
-        fontFamily: fonts.sans.medium,
-        fontSize: 13,
-        color: colors.foreground["DEFAULT"],
-    },
-    chipTextSelected: {
-        color: colors.white["DEFAULT"],
-    },
-    chipTextDisabled: {
-        color: colors.muted_foreground["DEFAULT"],
-        textDecorationLine: "line-through",
-    },
-    labelDisabled: {
-        color: colors.muted_foreground["DEFAULT"],
-    },
-    bookingActions: {
-        flexDirection: "row",
-        justifyContent: "flex-end",
-        gap: 8,
-        marginTop: 4,
-    },
-    outlineLabel: {
-        fontFamily: fonts.sans.medium,
-        fontSize: 15,
-        color: colors.primary["DEFAULT"],
-    },
-    primaryLabel: {
-        fontFamily: fonts.sans.medium,
-        fontSize: 15,
-        color: colors.white["DEFAULT"],
-    },
-    serviceName: {
-        fontFamily: fonts.sans.medium,
-        fontSize: 15,
-        color: colors.foreground["DEFAULT"],
-    },
-    price: {
-        fontFamily: fonts.sans.medium,
-        fontSize: 15,
-        color: colors.primary["DEFAULT"],
-    },
-    empty: {
-        fontFamily: fonts.sans.medium,
-        fontSize: 16,
-        color: colors.foreground["DEFAULT"],
+    // a borda de 2 tira 1 do espaço interno, para o conteúdo não andar
+    serviceSelected: {
+        padding: 14,
+        borderWidth: 2,
+        borderColor: colors.primary["DEFAULT"],
     },
 });

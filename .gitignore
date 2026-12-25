@@ -42,3 +42,6 @@ example
 # generated native folders
 /ios
 /android
+
+# copiado de node_modules no npm install
+/public/maplibre

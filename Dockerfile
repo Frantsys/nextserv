@@ -10,6 +10,9 @@ RUN npm ci --no-audit --no-fund
 COPY app.json tsconfig.json ./
 COPY assets assets
 COPY src src
+# Endereço da API visto pelo navegador; fica gravado no JavaScript gerado
+ARG EXPO_PUBLIC_API_URL
+ARG EXPO_PUBLIC_MAP_STYLE_URL
 RUN npx expo export -p web
 
 # Roda sem root, na porta 8080

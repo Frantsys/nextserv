@@ -44,11 +44,11 @@ export const colors = {
     20: "#f5f5f533",
   },
   muted_foreground: {
-    DEFAULT: "#737373",
-    80: "#737373cc",
-    60: "#73737399",
-    40: "#73737366",
-    20: "#73737333",
+    DEFAULT: "#56657B",
+    80: "#56657Bcc",
+    60: "#56657B99",
+    40: "#56657B66",
+    20: "#56657B33",
   },
   accent: {
     DEFAULT: "#f5f5f5",
@@ -72,11 +72,8 @@ export const colors = {
     20: "#DC262633",
   },
   border: {
-    DEFAULT: "#bdc2c9",
-    80: "#E2E8F0CC",
-    60: "#E2E8F099",
-    40: "#E2E8F066",
-    20: "#E2E8F033",
+    DEFAULT: "#64748B", // campo, chip e botão contornado (3:1)
+    80: "#E2E8F0", // card e divisor, decorativa
   },
   green_accent: {
     DEFAULT: "#16A34A",
@@ -114,11 +111,11 @@ export const colors = {
     20: "#00000033",
   },
   subtle_foreground: {
-    DEFAULT: "#64748B",
-    80: "#64748BCC",
-    60: "#64748B99",
-    40: "#64748B66",
-    20: "#64748B33",
+    DEFAULT: "#56657B",
+    80: "#56657BCC",
+    60: "#56657B99",
+    40: "#56657B66",
+    20: "#56657B33",
   },
   secondary_text: {
     DEFAULT: "#0F766E",
@@ -149,11 +146,11 @@ export const colors = {
     20: "#1D4ED833",
   },
   rating: {
-    DEFAULT: "#F59E0B",
-    80: "#F59E0BCC",
-    60: "#F59E0B99",
-    40: "#F59E0B66",
-    20: "#F59E0B33",
+    DEFAULT: "#D97706",
+    80: "#D97706CC",
+    60: "#D9770699",
+    40: "#D9770666",
+    20: "#D9770633",
   },
   selected: {
     DEFAULT: "#E5E7EB",
@@ -162,20 +159,17 @@ export const colors = {
     40: "#E5E7EB66",
     20: "#E5E7EB33",
   },
+  page: { DEFAULT: "#F8FAFC" },
   transparent: { DEFAULT: "transparent" },
   ripple: { light: "rgba(255, 255, 255, 0.3)", dark: "rgba(0, 0, 0, 0.1)" },
 }
 
-export const opacities = {
-  shadow: {
-    subtle: 0.04,
-    soft: 0.06,
-    medium: 0.08,
-    glow: 0.25,
-  },
-  pressed: 0.8,
-  pressedStrong: 0.6,
-  disabled: 0.5,
+export const shadows = {
+  card: "0 2px 8px rgba(0, 0, 0, 0.04)",
+  sheet: "0 -2px 12px rgba(0, 0, 0, 0.06)",
+  float: "0 4px 16px rgba(0, 0, 0, 0.08)",
+  glow: "0 4px 12px rgba(37, 99, 235, 0.25)",
+  focus: "0 0 0 2px #ffffff, 0 0 0 4px #2563EB",
 } as const;
 
 export const constants = {
@@ -197,36 +191,43 @@ export const fonts = {
 } as const;
 
 
+type TextSpec = { fontFamily: string; fontSize: number; lineHeight: number };
+
+const sans = (weight: keyof typeof fonts.sans, fontSize: number, lineHeight: number): TextSpec =>
+  ({ fontFamily: fonts.sans[weight], fontSize, lineHeight });
+const heading = (weight: keyof typeof fonts.heading, fontSize: number, lineHeight: number): TextSpec =>
+  ({ fontFamily: fonts.heading[weight], fontSize, lineHeight });
+
+const common = {
+  body: sans("regular", 16, 24),
+  bodySm: sans("regular", 14, 20),
+  label: sans("medium", 14, 20),
+  button: sans("medium", 16, 24),
+  micro: sans("medium", 12, 16),
+};
+
 export const typography = {
-  title: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: colors.foreground["DEFAULT"]
+  mobile: {
+    ...common,
+    display: heading("bold", 32, 40),
+    h1: heading("bold", 24, 32),
+    h2: heading("semiBold", 20, 28),
+    h3: sans("bold", 16, 24),
+    brand: heading("semiBold", 32, 40),
   },
-
-  subtitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: colors.muted_foreground["DEFAULT"]
+  desktop: {
+    ...common,
+    display: heading("bold", 48, 56),
+    h1: heading("bold", 32, 40),
+    h2: heading("semiBold", 24, 32),
+    h3: sans("bold", 18, 24),
+    brand: heading("semiBold", 40, 48),
   },
-
-  body: {
-    fontSize: 16,
-    fontWeight: '400',
-    color: colors.foreground["DEFAULT"]
-  },
-
-  caption: {
-    fontSize: 12,
-    fontWeight: '400',
-    color: colors.muted_foreground["DEFAULT"]
-  },
-
-} as const;
+};
 
 
 export const assets = {
-  logo: require("@/assets/nextserv/main-splash-screen-icon.svg"),
-  map: require("@/assets/nextserv/gray-map.png"),
-  mapBackground: require("@/assets/nextserv/map-background.svg")
+  logo: require("@/assets/nextserv/logo.svg"),
+  google: require("@/assets/nextserv/google.svg"),
+  entryBackground: require("@/assets/nextserv/entry-background.svg"),
 } as const;

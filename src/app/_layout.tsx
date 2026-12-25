@@ -1,9 +1,12 @@
-import { useEffect, useState } from "react";
-import { Stack, useRouter } from "expo-router";
+import { useEffect } from "react";
+import { Stack } from "expo-router";
 import * as SplashScreen from 'expo-splash-screen';
 import Toast from 'react-native-toast-message';
 import { View, ActivityIndicator, Text, StyleSheet } from "react-native";
+import { toastConfig } from "@/components/molecules/ToastCard";
+import { loadSession, useSessionLoaded } from "@/session";
 import { colors, fonts } from "@/theme";
+import { useDesktop } from "@/useDesktop";
 
 import {
   useFonts,
@@ -21,10 +24,8 @@ import {
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
-  const router = useRouter();
-  
-  // mock de estado de autenticação
-  const [isAuthenticated] = useState(false); 
+  const desktop = useDesktop();
+  const sessionLoaded = useSessionLoaded();
 
   const [fontsLoaded, error] = useFonts({
     DMSans_400Regular,
@@ -37,14 +38,12 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    if (fontsLoaded || error) {
-      SplashScreen.hideAsync();
+    loadSession();
+  }, []);
 
-      if (isAuthenticated) {
-        router.replace("/(tabs)/home");
-      }
-    }
-  }, [fontsLoaded, error, isAuthenticated]);
+  useEffect(() => {
+    if ((fontsLoaded || error) && sessionLoaded) SplashScreen.hideAsync();
+  }, [fontsLoaded, error, sessionLoaded]);
 
   if (!fontsLoaded && !error) {
     return (
@@ -61,6 +60,7 @@ export default function RootLayout() {
       <Stack.Screen 
         name="index" 
         options={{ 
+          title: "NextServ",
           presentation: 'modal', 
           headerShown: false 
         }} 
@@ -69,6 +69,7 @@ export default function RootLayout() {
       <Stack.Screen 
         name="login" 
         options={{ 
+          title: "Login",
           presentation: 'pageSheet', 
           headerShown: false 
         }} 
@@ -77,9 +78,29 @@ export default function RootLayout() {
       <Stack.Screen 
         name="signup" 
         options={{ 
+          title: "Cadastrar",
           presentation: 'pageSheet', 
           headerShown: false 
         }} 
+      />
+
+      <Stack.Screen
+        name="forgot-password"
+        options={{
+          title: "Criar nova senha",
+          presentation: 'pageSheet',
+          headerShown: false
+        }}
+      />
+
+      <Stack.Screen
+        name="google"
+        options={{ title: "Entrar com o Google", headerShown: false }}
+      />
+
+      <Stack.Screen
+        name="account"
+        options={{ title: "Conta", headerShown: false }}
       />
 
       <Stack.Screen
@@ -89,10 +110,11 @@ export default function RootLayout() {
 
       <Stack.Screen
         name="establishment/[id]"
-        options={{ headerShown: false }}
+        options={{ title: "Detalhes", headerShown: false }}
       />
     </Stack>
-    <Toast />
+    {/* desktop: sob o cabeçalho; mobile: acima da navegação inferior */}
+    <Toast config={toastConfig} position={desktop ? "top" : "bottom"} topOffset={88} bottomOffset={168} />
     </>
   );
 }

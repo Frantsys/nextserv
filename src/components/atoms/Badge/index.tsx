@@ -1,50 +1,27 @@
-import { colors, constants } from "@/theme"
-import { ReactNode } from "react"
-import { StyleSheet, View } from "react-native"
+import { Txt } from "@/components/atoms/Txt";
+import { colors } from "@/theme";
+import { TagType } from "@/types";
+import { StyleSheet, View } from "react-native";
 
-type BadgeVariant = "primary" | "secondary" | "outline"
+const LABELS: Record<TagType, string> = {
+    closer: "Mais próximo",
+    best_price: "Melhor preço",
+    best_rating: "Melhor avaliado",
+};
 
-type BadgeProps = {
-    variant?: BadgeVariant
-    children: ReactNode
-}
-
-export function Badge({
-    variant = "primary",
-    children
-}: BadgeProps) {
-
-    const styleMapper: Record<BadgeVariant, object> = {
-        primary: styles.primary,
-        secondary: styles.secondary,
-        outline: styles.outline
-    }
-
-    return(
-        <View style={[
-            styles._,
-            styleMapper[variant]
-        ]}>
-            {children}
+export function Badge({ tag }: { tag: TagType }) {
+    return (
+        <View style={styles.badge}>
+            <Txt variant="micro" color={colors.badge_foreground["DEFAULT"]}>{LABELS[tag]}</Txt>
         </View>
-    )
+    );
 }
-
 
 const styles = StyleSheet.create({
-    _: {
-        padding: 6,
-        paddingInline: 16,
-        borderRadius: constants.radius
+    badge: {
+        paddingVertical: 2,
+        paddingHorizontal: 8,
+        borderRadius: 4,
+        backgroundColor: colors.badge["DEFAULT"],
     },
-    primary: {
-        backgroundColor: colors.primary["20"]
-    },
-    secondary: {
-        backgroundColor: colors.secondary["20"]
-    },
-    outline: {
-        borderWidth: 2,
-        borderColor: colors.border["DEFAULT"]
-    }
 });

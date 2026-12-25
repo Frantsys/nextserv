@@ -1,11 +1,12 @@
 # NextServ
 
-App mobile para encontrar estabelecimentos próximos e agendar serviços. Feito com React Native e Expo.
+App mobile e web para encontrar estabelecimentos próximos e agendar serviços. Feito com React Native e Expo.
 
 ## Stack
 
 - [Expo SDK 57](https://docs.expo.dev/versions/v57.0.0/) com [Expo Router](https://docs.expo.dev/router/introduction/) (rotas por arquivos em `src/app`)
 - React Native 0.86, React 19, TypeScript
+- Mapa: [MapLibre](https://maplibre.org/) com os mapas do [OpenFreeMap](https://openfreemap.org/), sem chave nem cadastro
 - Ícones: `lucide-react-native` · Fontes: DM Sans e Manrope (`@expo-google-fonts`)
 
 ## Telas
@@ -15,13 +16,19 @@ App mobile para encontrar estabelecimentos próximos e agendar serviços. Feito 
 | `/` | Boas-vindas |
 | `/login` | Login |
 | `/signup` | Cadastro |
+| `/forgot-password` | Recuperar ou trocar a senha, com código por email |
+| `/google` | Conclui o login com Google |
+| `/account` | Conta: dados, trocar senha e sair |
 | `/home` | Início: locais próximos |
 | `/schedule` | Agenda: calendário do mês e agendamentos do dia |
 | `/search` | Busca de serviços e locais |
+| `/establishment/[id]` | Detalhes do local; com `?service=`, abre o agendamento |
 
-As três últimas ficam em `src/app/(tabs)` e são navegadas pela `TabBar`.
+`/home`, `/schedule` e `/search` ficam em `src/app/(tabs)`. A navegação é a `TabBar` no celular e o `AppHeader` a partir de 1024 px de largura.
 
-**Acesso:** o login e o cadastro só validam os campos no app (email válido, senha com 6+ caracteres, nome de usuário com 3+ e senhas iguais). Qualquer dado nesse formato entra. Também há o botão **Entrar como visitante**. O app ainda não usa a [API](api/README.md): os dados das telas vêm de `src/mocks.ts`.
+**Dados:** contas, locais, favoritos e agendamentos vêm da [API](api/README.md), que precisa estar no ar.
+
+**Acesso:** o token do login fica no SecureStore (celular) ou no `localStorage` (web). Também há o botão **Entrar como visitante**: visitante vê locais e horários, mas precisa entrar para agendar, favoritar e ver a agenda.
 
 ## Estrutura
 
@@ -29,11 +36,17 @@ As três últimas ficam em `src/app/(tabs)` e são navegadas pela `TabBar`.
 src/
 ├── app/                 páginas (rotas do Expo Router)
 ├── components/          componentes no padrão Atomic Design
-│   ├── atoms/           Button, Badge, DismissKeyboard
-│   ├── molecules/       InputGroup, GoogleAuthButton, EstablishmentCard
-│   └── organisms/       LoginForm, SignUpForm, TabBar
-├── mocks.ts             dados de exemplo
-├── theme.ts             cores, fontes e assets
+│   ├── atoms/           Txt, Button, IconButton, Chip, Badge, Logo, Pin
+│   ├── molecules/       InputGroup, EstablishmentCard, ScheduleItem, Dialog, Notice, EmptyState...
+│   ├── organisms/       LoginForm, SignUpForm, Booking, Calendar, Map, AppHeader, TabBar...
+│   └── templates/       EntryLayout (azul + formulário), MapLayout (mapa + painéis)
+├── api.ts               chamadas à API e seus erros
+├── useQuery.ts          busca de dados das telas
+├── auth.ts, google.ts, session.ts  login, cadastro, visitante e token
+├── establishments.ts, favorites.ts, schedules.ts   locais, favoritos e agendamentos
+├── location.ts          localização do aparelho
+├── format.ts            preço, distância, datas e horários
+├── theme.ts             cores, tipografia, sombras e assets
 ├── types.ts             tipos (DTOs)
 └── validation.ts        validação dos formulários
 assets/nextserv/         logo, ícones, splash e imagens do app
@@ -49,6 +62,24 @@ Instale as dependências:
 npm install
 ```
 
+### Endereço da API
+
+`EXPO_PUBLIC_API_URL` é a origem da API, sem `/v1/api`. O padrão é `http://localhost:8080`. Para trocar, crie um `.env` na raiz (não versionado):
+
+```properties
+EXPO_PUBLIC_API_URL=https://api.exemplo.com
+```
+
+O valor é embutido no build: depois de mudar, reinicie o Metro ou gere o build de novo.
+
+A versão web só funciona nas origens que a API libera em `CORS_ALLOWED_ORIGINS` (lista separada por vírgula). O padrão é `http://localhost:3000` e `http://localhost:8081` no Docker e `http://localhost:8081` no perfil `dev`.
+
+### Mapa
+
+`src/components/organisms/Map` tem uma versão para a web (`index.web.tsx`, com `maplibre-gl`) e outra para Android e iOS (`index.tsx`, com `@maplibre/maplibre-react-native`). O `npm install` copia o worker do mapa para `public/maplibre`, que não é versionada.
+
+Para usar outro estilo ou servidor de mapas, defina `EXPO_PUBLIC_MAP_STYLE_URL` com o endereço de um estilo MapLibre. Os créditos que aparecem no canto do mapa são exigidos pela licença dos dados e não podem ser removidos.
+
 ### Projeto inteiro com Docker
 
 Sobe a versão web do app, a [API](api/README.md) e o banco. Copie `api/.env.example` para `api/.env`, preencha `JWT_SECRET` e `POSTGRES_PASSWORD` e rode:
@@ -57,9 +88,13 @@ Sobe a versão web do app, a [API](api/README.md) e o banco. Copie `api/.env.exa
 docker compose up --build
 ```
 
-App em http://localhost:3000 e API em http://localhost:8080. Requer Docker Compose 2.20 ou mais novo. Para trocar a porta do app, defina `WEB_PORT` no terminal ou em um `.env` na raiz.
+App em http://localhost:3000, API em http://localhost:8080 e os emails de recuperação de senha em http://localhost:8025. Requer Docker Compose 2.20 ou mais novo. Para trocar a porta do app, defina `WEB_PORT` no terminal ou em um `.env` na raiz. A porta da API (`API_PORT`) também deve ser trocada ali, e não em `api/.env`, porque o endereço da API fica gravado no build da versão web. Para usar outro endereço, defina `EXPO_PUBLIC_API_URL` no mesmo lugar.
+
+Os locais de exemplo só aparecem com `SPRING_PROFILES_ACTIVE=dev` em `api/.env`.
 
 ### No navegador
+
+Suba a API com os locais de exemplo (perfil `dev`, veja [api/README.md](api/README.md#rodar)) e rode:
 
 ```bash
 npm run web
@@ -85,7 +120,7 @@ Com o celular conectado por USB e a depuração USB ativa:
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; npm run android
 ```
 
-Isso instala o app no celular. Depois disso, só é preciso recompilar quando mudar alguma dependência nativa, o ícone ou o splash. No dia a dia, basta subir o Metro e encaminhar a porta pelo USB:
+Isso instala o app no celular. Depois disso, só é preciso recompilar quando mudar alguma dependência nativa, o ícone ou o splash. No dia a dia, basta subir o Metro e encaminhar as portas do Metro e da API pelo USB:
 
 ```bash
 npx expo start --dev-client
@@ -93,14 +128,17 @@ npx expo start --dev-client
 
 ```bash
 adb reverse tcp:8081 tcp:8081
+adb reverse tcp:8080 tcp:8080
 ```
+
+Quem já tinha o app instalado precisa recompilar uma vez, por causa do mapa, do `expo-crypto` e do `expo-secure-store`. O mapa precisa do Android 7 (API 24) ou mais novo.
 
 ### APK de release (sem depender do computador)
 
-Gera um APK com o código embutido, assinado com a chave de teste (`debug.keystore`):
+Gera um APK com o código embutido, assinado com a chave de teste (`debug.keystore`). A API precisa estar em HTTPS, porque o Android bloqueia HTTP em release:
 
 ```powershell
-$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; npx expo run:android --variant release
+$env:EXPO_PUBLIC_API_URL = "https://api.exemplo.com"; $env:JAVA_HOME = "C:\Program Files\Java\jdk-21"; npx expo run:android --variant release
 ```
 
 O APK fica em `android/app/build/outputs/apk/release/app-release.apk`. Para publicar na Play Store, é preciso configurar uma chave de assinatura própria.
@@ -109,6 +147,6 @@ A pasta `android/` é gerada pelo Expo (`npx expo prebuild`) e não é versionad
 
 ## Pendências conhecidas
 
-- `assets/nextserv/gray-map.png` (fundo das telas de boas-vindas, login e cadastro) tem marca d'água do Adobe Stock e precisa ser trocado por uma imagem licenciada antes de publicar.
-- O mapa das telas Início e Busca é uma imagem estática.
-- "Esqueceu a senha?" ainda não tem ação, e a Agenda mostra só o mês atual.
+- `gray-map.png`, `splash.png` e `map-background.svg`, em `assets/nextserv`, não são mais usados e podem ser apagados. Os dois primeiros têm marca d'água do Adobe Stock.
+- Não há tela para o dono cadastrar o local, os serviços e os horários: eles entram direto no banco.
+- O login com Google e a recuperação de senha só aparecem no app quando a API está configurada para eles (veja [api/README.md](api/README.md)).
