@@ -21,7 +21,7 @@ App mobile para encontrar estabelecimentos próximos e agendar serviços. Feito 
 
 As três últimas ficam em `src/app/(tabs)` e são navegadas pela `TabBar`.
 
-**Acesso:** o login e o cadastro só validam os campos no app (email válido, senha com 6+ caracteres, nome de usuário com 3+ e senhas iguais). Qualquer dado nesse formato entra. Também há o botão **Entrar como visitante**. Ainda não existe backend: os dados das telas vêm de `src/mocks.ts`.
+**Acesso:** o login e o cadastro só validam os campos no app (email válido, senha com 6+ caracteres, nome de usuário com 3+ e senhas iguais). Qualquer dado nesse formato entra. Também há o botão **Entrar como visitante**. O app ainda não usa a [API](api/README.md): os dados das telas vêm de `src/mocks.ts`.
 
 ## Estrutura
 
@@ -48,6 +48,16 @@ Instale as dependências:
 ```bash
 npm install
 ```
+
+### Projeto inteiro com Docker
+
+Sobe a versão web do app, a [API](api/README.md) e o banco. Copie `api/.env.example` para `api/.env`, preencha `JWT_SECRET` e `POSTGRES_PASSWORD` e rode:
+
+```bash
+docker compose up --build
+```
+
+App em http://localhost:3000 e API em http://localhost:8080. Requer Docker Compose 2.20 ou mais novo. Para trocar a porta do app, defina `WEB_PORT` no terminal ou em um `.env` na raiz.
 
 ### No navegador
 

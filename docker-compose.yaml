@@ -1,0 +1,18 @@
+name: nextserv
+
+# Banco e API, com as variáveis de api/.env
+include:
+  - api/docker-compose.yaml
+
+services:
+
+  web:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-3000}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5

@@ -1,0 +1,8 @@
+*
+!package.json
+!package-lock.json
+!app.json
+!tsconfig.json
+!nginx.conf
+!assets
+!src
