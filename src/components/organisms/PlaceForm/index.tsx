@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { Building2, Hash, Map as MapIcon, MapPin, Plus, Store, Tag } from "@/icons";
+import { Building2, Hash, Map as MapIcon, MapPin, Phone, Plus, Store, Tag } from "@/icons";
 import { Appear } from "@/components/atoms/Appear";
 import { Button } from "@/components/atoms/Button";
 import { Chip } from "@/components/atoms/Chip";
@@ -16,6 +16,7 @@ import { useFocusLater } from "@/hooks/useFocusLater";
 import { useSubmit } from "@/hooks/useSubmit";
 import { colors } from "@/theme";
 import { Place } from "@/types";
+import { formatPhone } from "@/utils/format";
 import { WEEK_FULL } from "@/utils/dates";
 import {
     MAX_SERVICES, PeriodForm, PlaceFormValues, ServiceForm, firstPeriodOf, maskInteger, maskZipCode, newService, summarizeErrors, toPlace, validatePlace,
@@ -113,6 +114,8 @@ export function PlaceForm({ initial, submitLabel, offlineMessage, onSubmit, onDi
                         );
                     })}
                 </View>
+                <InputGroup label="Telefone (opcional)" icon={Phone} placeholder="(83) 99999-0000" help="Aparece na página do local." keyboardType="phone-pad" autoComplete="tel" value={form.phone} onChangeText={(text) => set({ phone: formatPhone(text) }, "phone")} error={errors.phone} />
+                <InputGroup label="Descrição (opcional)" placeholder="O que o local oferece, formas de pagamento, acessibilidade..." multiline maxLength={500} value={form.description} onChangeText={(description) => set({ description }, "description")} error={errors.description} />
             </View>
 
             <Divider />

@@ -16,7 +16,7 @@ import { GuestDialog } from "@/components/organisms/GuestDialog";
 import { categoryIcon } from "@/utils/category";
 import { formatDay, formatDayShort, formatDuration, formatPrice, formatTimeRange } from "@/utils/format";
 import { WEEK_SHORT, addMinutes } from "@/utils/dates";
-import { createSchedule, useAvailability } from "@/services/schedules";
+import { createSchedule, moveSchedule, useAvailability } from "@/services/schedules";
 import { useSignedIn } from "@/services/session";
 import { colors, shadows } from "@/theme";
 import { showToast } from "@/utils/toast";
@@ -36,11 +36,13 @@ type BookingProps = {
     /** Escolha guardada enquanto o visitante entrava na conta. */
     initialDay?: string
     initialTime?: string
+    /** O agendamento que vai mudar de horário, em vez de criar outro. */
+    moving?: Schedule
     onClose: () => void
 }
 
 /** Escolha do dia e do horário. No mobile ocupa a tela; no desktop é o segundo painel. */
-export function Booking({ item, service, initialDay, initialTime, onClose }: BookingProps) {
+export function Booking({ item, service, initialDay, initialTime, moving, onClose }: BookingProps) {
     const desktop = useDesktop();
     const insets = useSafeAreaInsets();
     const signedIn = useSignedIn();
@@ -56,7 +58,7 @@ export function Booking({ item, service, initialDay, initialTime, onClose }: Boo
     const [created, setCreated] = useState<Schedule | null>(null);
 
     const slotAt = (start: string) => ({ start_time: start, end_time: addMinutes(start, duration) });
-    const { data: days, error, loading, retry } = useAvailability(item.id, service.id);
+    const { data: days, error, loading, retry } = useAvailability(item.id, service.id, moving);
     const ready = !loading && !error;
     const closed = ready && !!days?.every(({ times }) => times.length === 0);
     // a escolha pode vir da URL, então só vale se for uma opção da tela
@@ -78,11 +80,15 @@ export function Booking({ item, service, initialDay, initialTime, onClose }: Boo
         busy.current = true;
         setSaving(true);
         try {
-            setCreated(await createSchedule({ serviceId: service.id, day: shown.day, start_time: time }));
+            const slot = { day: shown.day, start_time: time };
+            setCreated(await (moving ? moveSchedule(moving.id, slot) : createSchedule({ serviceId: service.id, ...slot })));
         } catch (failure) {
             const { status, message } = failure as ApiError;
             // 400: o horário passou, ou o local mudou o funcionamento, com a tela aberta
-            if (status === 409 || status === 400) {
+            if (moving && status === 404) {
+                showToast("error", "Este agendamento não existe mais.");
+                onClose();
+            } else if (status === 409 || status === 400) {
                 setChosenTime(null);
                 setConflict(status === 400 ? "Este horário não está mais disponível." : message);
                 retry();
@@ -93,7 +99,7 @@ export function Booking({ item, service, initialDay, initialTime, onClose }: Boo
                 showToast("error", "Sem resposta. Veja sua agenda antes de tentar de novo.");
                 retry();
             } else {
-                showToast("error", "Não foi possível agendar");
+                showToast("error", moving ? "Não foi possível remarcar" : "Não foi possível agendar");
             }
         }
         busy.current = false;
@@ -103,14 +109,14 @@ export function Booking({ item, service, initialDay, initialTime, onClose }: Boo
     const slot = { width: desktop ? "20%" : "25%", padding: 4 } as const;
     const mobileTop = !desktop && { paddingTop: (Platform.OS === "web" ? insets.top : Math.max(insets.top, 47)) + 12 };
 
-    if (created) return <BookingCreated schedule={created} item={item} />;
+    if (created) return <BookingCreated schedule={created} item={item} moved={!!moving} />;
 
     return (
         <View style={[styles.container, !desktop && styles.screen]}>
             <ScrollView style={desktop ? styles.scrollDesktop : styles.scroll} contentContainerStyle={[styles.content, mobileTop]}>
                 <View style={styles.header}>
                     {!desktop && <IconButton icon={ChevronLeft} label="Voltar" onPress={onClose} />}
-                    <Txt variant={desktop ? "h2" : "h1"} level={desktop ? 2 : 1} focusOnMount style={styles.fill}>Agendar</Txt>
+                    <Txt variant={desktop ? "h2" : "h1"} level={desktop ? 2 : 1} focusOnMount style={styles.fill}>{moving ? "Remarcar" : "Agendar"}</Txt>
                     {desktop && <IconButton icon={X} label="Fechar agendamento" onPress={onClose} />}
                 </View>
 
@@ -122,6 +128,8 @@ export function Booking({ item, service, initialDay, initialTime, onClose }: Boo
                         <Txt variant="bodySm" color={subtle}>{item.displayName}</Txt>
                     </View>
                 </View>
+
+                {moving && <Notice type="info" message="Seu horário atual só muda quando você confirmar." detail={`${formatDay(moving.day)}, ${formatTimeRange(moving)}`} />}
 
                 {closed && <Notice type="info" message="Sem horários nos próximos 7 dias." />}
 

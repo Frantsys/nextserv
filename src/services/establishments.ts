@@ -2,11 +2,12 @@ import { useState } from "react";
 import { request, requestPage } from "@/services/api";
 import { Coords } from "@/hooks/useLocation";
 import { useToken } from "@/services/session";
-import { Category, EstablishmentSearchResultDto } from "@/types";
+import { Category, EstablishmentDetails, EstablishmentSearchResultDto, Review } from "@/types";
 import { DEFAULT_CITY } from "@/utils/city";
 import { useQuery } from "@/hooks/useQuery";
 
 const PAGE_SIZE = 20;
+const REVIEWS_PAGE_SIZE = 5;
 
 /** Área do mapa: oeste, sul, leste, norte. */
 export type Bbox = [number, number, number, number];
@@ -82,5 +83,17 @@ export function useEstablishments({ query = "", coords, favorites = false, area 
 export const useCategories = () => useQuery("categories", () => request<Category[]>("/establishments/categories"));
 
 export function useEstablishment(id: string) {
-    return useQuery(`${id} ${useToken()}`, () => request<EstablishmentSearchResultDto>(`/establishments/${encodeURIComponent(id)}`), id);
+    return useQuery(`${id} ${useToken()}`, () => request<EstablishmentDetails>(`/establishments/${encodeURIComponent(id)}`), id);
+}
+
+/** As avaliações com comentário, da mais recente à mais antiga. */
+export function useReviews(id: string) {
+    const [more, setMore] = useState({ id, pages: 1 });
+    const pages = more.id === id ? more.pages : 1;
+    const { data, ...rest } = useQuery(`${id} ${pages}`, async () => {
+        const results = await Promise.all(Array.from({ length: pages }, (_, page) =>
+            requestPage<Review>(`/establishments/${encodeURIComponent(id)}/reviews`, { page, size: REVIEWS_PAGE_SIZE })));
+        return { items: results.flatMap(({ items }) => items), total: results[0].total };
+    }, id);
+    return { ...rest, items: data?.items, total: data?.total ?? 0, loadMore: () => setMore({ id, pages: pages + 1 }) };
 }

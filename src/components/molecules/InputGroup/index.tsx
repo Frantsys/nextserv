@@ -34,6 +34,7 @@ export function InputGroup({
     clearLabel = "Limpar",
     floating = false,
     secureTextEntry,
+    multiline,
     ...rest
 }: InputGroupProps) {
     const [focused, setFocused] = useState(false);
@@ -52,6 +53,7 @@ export function InputGroup({
                 style={[
                     smooth,
                     styles.box,
+                    multiline && styles.tall,
                     floating && styles.floating,
                     hovered && styles.hovered,
                     !!error && styles.withError,
@@ -63,7 +65,8 @@ export function InputGroup({
                 <TextInput
                     placeholderTextColor={colors.subtle_foreground["DEFAULT"]}
                     {...rest}
-                    style={styles.input}
+                    multiline={multiline}
+                    style={[styles.input, multiline && styles.lines]}
                     onFocus={() => setFocused(true)}
                     onBlur={() => setFocused(false)}
                     secureTextEntry={secureTextEntry && hidden}
@@ -112,6 +115,11 @@ const styles = StyleSheet.create({
         paddingHorizontal: 20,
         backgroundColor: colors.white["DEFAULT"],
     },
+    // cerca de 3 linhas
+    tall: {
+        height: 100,
+        borderRadius: 20,
+    },
     withButton: {
         paddingRight: 2,
     },
@@ -142,6 +150,10 @@ const styles = StyleSheet.create({
         height: "100%",
         paddingVertical: 0,
         color: colors.foreground["DEFAULT"],
+    },
+    lines: {
+        paddingVertical: 12,
+        textAlignVertical: "top",
     },
     message: {
         flexDirection: "row",

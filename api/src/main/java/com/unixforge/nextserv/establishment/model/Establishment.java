@@ -38,6 +38,11 @@ public class Establishment {
     @Embedded
     private Address address;
 
+    /** Só os dígitos, com o DDD. */
+    private String phone;
+
+    private String description;
+
     private double latitude;
 
     private double longitude;

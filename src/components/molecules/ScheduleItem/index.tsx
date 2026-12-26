@@ -5,20 +5,23 @@ import { Txt } from "@/components/atoms/Txt";
 import { formatTimeRange } from "@/utils/format";
 import { colors } from "@/theme";
 import { Schedule } from "@/types";
-import { CircleCheck, Clock, MapPin, Star } from "@/icons";
+import { CalendarX, CircleCheck, Clock, MapPin, Star } from "@/icons";
 import { StyleSheet, View } from "react-native";
 
 type ScheduleItemProps = {
     schedule: Schedule
     onOpen: () => void
+    onMove: () => void
     onCancel: () => void
     onRate: () => void
 }
 
-export function ScheduleItem({ schedule, onOpen, onCancel, onRate }: ScheduleItemProps) {
-    const { service, establishment, cancelable, stars } = schedule;
+export function ScheduleItem({ schedule, onOpen, onMove, onCancel, onRate }: ScheduleItemProps) {
+    const { service, establishment, cancelable, stars, state, cancel_reason } = schedule;
     const done = schedule.state === "done";
-    const status = done
+    const status = state === "canceled"
+        ? { label: "Cancelado pelo local", icon: CalendarX, bar: colors.destructive["DEFAULT"], text: colors.destructive["DEFAULT"] }
+        : done
         ? { label: "Concluído", icon: CircleCheck, bar: colors.secondary["DEFAULT"], text: colors.secondary_text["DEFAULT"] }
         : { label: cancelable ? "Agendado" : "Em andamento", icon: Clock, bar: colors.primary["DEFAULT"], text: colors.primary["DEFAULT"] };
     const StatusIcon = status.icon;
@@ -42,31 +45,45 @@ export function ScheduleItem({ schedule, onOpen, onCancel, onRate }: ScheduleIte
                     </View>
                 </View>
                 <Txt variant="h3" numberOfLines={1}>{service.name}</Txt>
-                <View style={[styles.inline, hasAction && styles.place]}>
+                <View style={styles.inline}>
                     <MapPin size={16} color={colors.subtle_foreground["DEFAULT"]} />
                     <Txt variant="bodySm" color={colors.subtle_foreground["DEFAULT"]} numberOfLines={1} style={styles.shrink}>
                         {establishment.displayName}
                     </Txt>
                 </View>
+                {cancel_reason && <Txt variant="bodySm">Motivo: {cancel_reason}</Txt>}
             </Touch>
-            {cancelable && (
-                <Button
-                    variant="destructiveText"
-                    label="Cancelar"
-                    accessibilityLabel={`Cancelar ${service.name}, ${formatTimeRange(schedule)}`}
-                    onPress={onCancel}
-                    style={styles.action}
-                />
-            )}
-            {done && (
-                <Button
-                    variant="text"
-                    icon={stars !== null && <Star size={16} color={colors.rating["DEFAULT"]} fill={colors.rating["DEFAULT"]} />}
-                    label={stars === null ? "Avaliar" : String(stars)}
-                    accessibilityLabel={`${stars === null ? "Avaliar" : `Nota ${stars}, trocar a nota de`} ${service.name}, ${formatTimeRange(schedule)}`}
-                    onPress={onRate}
-                    style={styles.action}
-                />
+            {hasAction && (
+                <View style={styles.actions}>
+                    {cancelable && (
+                        <Button
+                            variant="text"
+                            label="Remarcar"
+                            accessibilityLabel={`Remarcar ${service.name}, ${formatTimeRange(schedule)}`}
+                            onPress={onMove}
+                            style={styles.action}
+                        />
+                    )}
+                    {cancelable && (
+                        <Button
+                            variant="destructiveText"
+                            label="Cancelar"
+                            accessibilityLabel={`Cancelar ${service.name}, ${formatTimeRange(schedule)}`}
+                            onPress={onCancel}
+                            style={styles.action}
+                        />
+                    )}
+                    {done && (
+                        <Button
+                            variant="text"
+                            icon={stars !== null && <Star size={16} color={colors.rating["DEFAULT"]} fill={colors.rating["DEFAULT"]} />}
+                            label={stars === null ? "Avaliar" : String(stars)}
+                            accessibilityLabel={`${stars === null ? "Avaliar" : `Nota ${stars}, trocar a nota de`} ${service.name}, ${formatTimeRange(schedule)}`}
+                            onPress={onRate}
+                            style={styles.action}
+                        />
+                    )}
+                </View>
             )}
         </View>
     );
@@ -135,25 +152,23 @@ const styles = StyleSheet.create({
         alignItems: "center",
         gap: 4,
     },
-    // a mesma linha do botão, sem passar por baixo dele
-    place: {
-        height: 44,
-        marginRight: 96,
-    },
     shrink: {
         flexShrink: 1,
     },
+    actions: {
+        flexDirection: "row",
+        justifyContent: "flex-end",
+        paddingHorizontal: 3,
+        paddingBottom: 3,
+    },
     action: {
-        position: "absolute",
-        right: 3,
-        bottom: 3,
         height: 44,
         // o texto termina na margem do card
         paddingHorizontal: 15,
     },
     // a altura do item agendado
     skeleton: {
-        height: 112,
+        height: 138,
         justifyContent: "center",
         gap: 12,
         paddingLeft: 19,

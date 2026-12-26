@@ -50,35 +50,41 @@ public class EstablishmentWriter {
     }
 
     /** Falso se o slug já existe. */
-    public boolean insert(UUID id, UUID ownerId, String slug, String displayName, String category, Address address,
+    public boolean insert(UUID id, UUID ownerId, String slug, String displayName, String category, String phone, String description,
+                          Address address,
                           double latitude, double longitude) {
         return bind("""
-                INSERT INTO establishments (id, owner_id, slug, display_name, category, city, district, street, number,
-                                            zip_code, latitude, longitude)
-                VALUES (:id, :ownerId, :slug, :displayName, :category, :city, :district, :street, :number,
-                        :zipCode, :latitude, :longitude)
+                INSERT INTO establishments (id, owner_id, slug, display_name, category, phone, description, city,
+                                            district, street, number, zip_code, latitude, longitude)
+                VALUES (:id, :ownerId, :slug, :displayName, :category, :phone, :description, :city,
+                        :district, :street, :number, :zipCode, :latitude, :longitude)
                 ON CONFLICT (slug) DO NOTHING
-                """, id, displayName, category, address, latitude, longitude)
+                """, id, displayName, category, phone, description, address, latitude, longitude)
                 .param("ownerId", ownerId).param("slug", slug)
                 .update() == 1;
     }
 
-    public void update(UUID id, String displayName, String category, Address address, double latitude, double longitude) {
+    public void update(UUID id, String displayName, String category, String phone, String description,
+                          Address address, double latitude, double longitude) {
         bind("""
                 UPDATE establishments
-                SET display_name = :displayName, category = :category, city = :city, district = :district,
+                SET display_name = :displayName, category = :category, phone = :phone,
+                    description = :description, city = :city, district = :district,
                     street = :street, number = :number, zip_code = :zipCode, latitude = :latitude, longitude = :longitude
                 WHERE id = :id
-                """, id, displayName, category, address, latitude, longitude)
+                """, id, displayName, category, phone, description, address, latitude, longitude)
                 .update();
     }
 
-    private JdbcClient.StatementSpec bind(String sql, UUID id, String displayName, String category, Address address,
+    private JdbcClient.StatementSpec bind(String sql, UUID id, String displayName, String category, String phone, String description,
+                          Address address,
                                           double latitude, double longitude) {
         return jdbc.sql(sql)
                 .param("id", id)
                 .param("displayName", displayName)
                 .param("category", category)
+                .param("phone", phone)
+                .param("description", description)
                 .param("city", address.city())
                 .param("district", address.district())
                 .param("street", address.street())

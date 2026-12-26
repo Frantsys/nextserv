@@ -262,7 +262,10 @@ class ScheduleTests extends IntegrationTest {
                   "establishment": {"id": "%s", "slug": "barbearia", "displayName": "barbearia", "category": "Categoria"},
                   "state": "pending",
                   "cancelable": true,
-                  "stars": null
+                  "stars": null,
+                  "comment": null,
+                  "canceled_by": null,
+                  "cancel_reason": null
                 }
                 """.formatted(idOf(created), service, barbearia);
         created.andExpect(content().json(expected, JsonCompareMode.STRICT));

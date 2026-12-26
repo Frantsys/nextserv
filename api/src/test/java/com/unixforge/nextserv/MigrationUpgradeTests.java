@@ -44,6 +44,16 @@ class MigrationUpgradeTests {
                     VALUES (gen_random_uuid(), 'antigo', 'Antigo', 'Categoria', 'Natal', 'Centro', 'Rua', 1, '59000-000', 4.3, -5.7, -35.2)
                     """);
 
+            jdbc.update("INSERT INTO accounts (id, username, email, password_hash) VALUES (gen_random_uuid(), 'Ana', 'ana@x.com', 'hash')");
+            jdbc.update("""
+                    INSERT INTO schedules (id, account_id, establishment_id, service_id, service_name, service_price,
+                                           service_duration_minutes, starts_at, ends_at, canceled_at)
+                    SELECT gen_random_uuid(), a.id, s.establishment_id, s.id, s.name, s.price, 30, day, day + interval '30 min',
+                           CASE WHEN day = '2026-01-02' THEN now() END
+                    FROM accounts a, (SELECT * FROM services LIMIT 1) s,
+                         (VALUES (timestamp '2026-01-01'), (timestamp '2026-01-02')) days (day)
+                    """);
+
             // Primeiro sem o perfil dev, depois com ele
             liquibase.update(new Contexts("main"), NO_LABELS);
             liquibase.update(dev, NO_LABELS);
@@ -56,6 +66,8 @@ class MigrationUpgradeTests {
                     """, String.class))
                     .containsExactly("antigo 7 08:00:00 18:00:00 0", "barbearia 6 08:00:00 20:00:00 40",
                             "clinica 10 08:00:00 18:00:00 30", "pet-shop 7 08:00:00 18:00:00 20", "salao 5 10:00:00 19:00:00 50");
+            assertThat(jdbc.queryForList("SELECT canceled_by FROM schedules ORDER BY starts_at", String.class))
+                    .containsExactly(null, "customer");
         }
     }
 

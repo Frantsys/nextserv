@@ -68,7 +68,7 @@ Use o alias `@/` nos imports, por exemplo `@/components/atoms/Button`.
 
 ## Cadastro de locais
 
-Em **Conta → Meus locais** (`/places`), quem entrou cadastra e edita os próprios locais: dados, endereço, posição no mapa, serviços e horário de funcionamento. O local aparece na busca assim que é salvo.
+Em **Conta → Meus locais** (`/places`), quem entrou cadastra e edita os próprios locais: dados, endereço, posição no mapa, telefone, descrição, serviços e horário de funcionamento. O local aparece na busca assim que é salvo. Em **Agendamentos** (`/places/<id>/schedules`), o dono vê quem marcou, de hoje em diante, e pode cancelar com um motivo.
 
 ## Como rodar
 
@@ -104,7 +104,7 @@ Sobe a versão web do app, a [API](api/README.md) e o banco. Copie `api/.env.exa
 docker compose up --build
 ```
 
-App em http://localhost:3000, API em http://localhost:8080 e os emails de recuperação de senha em http://localhost:8025. Requer Docker Compose 2.20 ou mais novo. Para trocar a porta do app, defina `WEB_PORT` no terminal ou em um `.env` na raiz. A porta da API (`API_PORT`) também deve ser trocada ali, e não em `api/.env`, porque o endereço da API fica gravado no build da versão web. Para usar outro endereço, defina `EXPO_PUBLIC_API_URL` no mesmo lugar.
+App em http://localhost:3000, API em http://localhost:8080 e os emails em http://localhost:8025. Requer Docker Compose 2.20 ou mais novo. Para trocar a porta do app, defina `WEB_PORT` no terminal ou em um `.env` na raiz. A porta da API (`API_PORT`) também deve ser trocada ali, e não em `api/.env`, porque o endereço da API fica gravado no build da versão web. Para usar outro endereço, defina `EXPO_PUBLIC_API_URL` no mesmo lugar.
 
 Os locais de exemplo só aparecem com `SPRING_PROFILES_ACTIVE=dev` em `api/.env`.
 

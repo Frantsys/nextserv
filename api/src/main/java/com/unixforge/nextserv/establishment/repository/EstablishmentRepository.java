@@ -46,6 +46,12 @@ public interface EstablishmentRepository extends Repository<Establishment, UUID>
             """)
     Optional<UUID> lockEstablishmentOf(UUID serviceId);
 
+    /** O mesmo de {@link #lockEstablishmentOf}, pelo id do local. */
+    @Query(nativeQuery = true, value = "SELECT id FROM establishments WHERE id = :id FOR KEY SHARE")
+    Optional<UUID> lockForBooking(UUID id);
+
+    boolean existsByIdAndOwnerId(UUID id, UUID ownerId);
+
     @Query("""
             SELECT new com.unixforge.nextserv.establishment.EstablishmentSummary(e.id, e.slug, e.displayName, e.category)
             FROM Establishment e

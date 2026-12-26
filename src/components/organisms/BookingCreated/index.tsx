@@ -15,7 +15,7 @@ import { formatAddress, formatDay, formatPrice, formatTimeRange } from "@/utils/
 const subtle = colors.subtle_foreground["DEFAULT"];
 
 /** Comprovante que toma o lugar da escolha do horário. */
-export function BookingCreated({ schedule, item }: { schedule: Schedule; item: EstablishmentSearchResultDto }) {
+export function BookingCreated({ schedule, item, moved }: { schedule: Schedule; item: EstablishmentSearchResultDto; moved: boolean }) {
     const router = useRouter();
     const desktop = useDesktop();
     const insets = useSafeAreaInsets();
@@ -35,7 +35,7 @@ export function BookingCreated({ schedule, item }: { schedule: Schedule; item: E
         >
             <View style={styles.createdHeader} accessibilityLiveRegion="polite">
                 <SuccessCheck />
-                <Txt variant={desktop ? "h2" : "h1"} level={desktop ? 2 : 1} focusOnMount>Agendamento criado</Txt>
+                <Txt variant={desktop ? "h2" : "h1"} level={desktop ? 2 : 1} focusOnMount>{moved ? "Agendamento remarcado" : "Agendamento criado"}</Txt>
             </View>
             <Appear delay={280} style={styles.receipt}>
                 <View>
@@ -55,7 +55,7 @@ export function BookingCreated({ schedule, item }: { schedule: Schedule; item: E
             <View style={[styles.createdActions, !desktop && styles.bottom]}>
                 <Button
                     label="Ver na agenda"
-                    onPress={() => router.dismissTo({ pathname: "/(tabs)/schedule", params: { day: schedule.day, created: schedule.id } })}
+                    onPress={() => router.dismissTo({ pathname: "/(tabs)/schedule", params: { day: schedule.day, created: `${schedule.id} ${schedule.start_time}` } })}
                 />
                 <Button variant="outline" label="Voltar ao início" onPress={() => router.dismissTo("/(tabs)/home")} />
             </View>

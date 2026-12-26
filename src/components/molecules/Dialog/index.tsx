@@ -4,7 +4,7 @@ import { Txt } from "@/components/atoms/Txt";
 import { colors } from "@/theme";
 import { useDesktop } from "@/hooks/useDesktop";
 import { memo, ReactNode } from "react";
-import { Modal, StyleSheet, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type DialogProps = {
@@ -41,7 +41,7 @@ const DialogContent = memo(function DialogContent({ title, text, detail, actions
     const insets = useSafeAreaInsets();
     const busy = actions.some((action) => action.loading);
     return (
-            <View style={[styles.backdrop, desktop && styles.centered]}>
+            <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={[styles.backdrop, desktop && styles.centered]}>
                 <Appear from={desktop ? "small" : "sheet"}>
                     <View
                         accessibilityViewIsModal
@@ -58,7 +58,7 @@ const DialogContent = memo(function DialogContent({ title, text, detail, actions
                         </View>
                     </View>
                 </Appear>
-            </View>
+            </KeyboardAvoidingView>
     );
 }, (_, next) => !next.visible);
 

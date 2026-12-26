@@ -44,6 +44,7 @@ class MyEstablishmentTests extends IntegrationTest {
 
     private static final String BODY = """
             {"displayName": " Barbearia do Zé ", "category": " Barbearia ",
+             "phone": "(83) 99999-0000", "description": " Cortes.\\r\\nBarba. ",
              "address": {"city": " Natal ", "district": "Tirol", "street": "Av. Afonso Pena", "number": 10, "zipCode": "59020100"},
              "latitude": -5.79, "longitude": -35.21,
              "services": [{"id": null, "name": " Corte ", "price": 40.5, "duration_minutes": 30}],
@@ -75,6 +76,7 @@ class MyEstablishmentTests extends IntegrationTest {
 
         String expected = """
                 {"id": "%s", "slug": "barbearia-do-ze", "displayName": "Barbearia do Zé", "category": "Barbearia",
+                 "phone": "83999990000", "description": "Cortes.\\nBarba.",
                  "address": {"city": "Natal", "district": "Tirol", "street": "Av. Afonso Pena", "number": 10, "zipCode": "59020-100"},
                  "latitude": -5.79, "longitude": -35.21,
                  "services": [{"id": "%s", "name": "Corte", "price": 40.50, "duration_minutes": 30}],

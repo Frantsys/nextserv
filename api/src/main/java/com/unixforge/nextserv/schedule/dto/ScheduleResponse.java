@@ -21,7 +21,10 @@ public record ScheduleResponse(
         EstablishmentSummary establishment,
         String state,
         boolean cancelable,
-        Integer stars
+        Integer stars,
+        String comment,
+        @JsonProperty("canceled_by") String canceledBy,
+        @JsonProperty("cancel_reason") String cancelReason
 ) {
 
     public record ServiceResponse(
@@ -29,7 +32,14 @@ public record ScheduleResponse(
             String name,
             BigDecimal price,
             @JsonProperty("duration_minutes") String durationMinutes
-    ) {}
+    ) {
+
+        static ServiceResponse of(Schedule schedule) {
+            return new ServiceResponse(schedule.getServiceId(), schedule.getServiceName(), schedule.getServicePrice(),
+                    String.valueOf(schedule.getServiceDurationMinutes()));
+        }
+
+    }
 
     public static ScheduleResponse of(Schedule schedule, EstablishmentSummary establishment, LocalDateTime now) {
         return new ScheduleResponse(
@@ -37,12 +47,14 @@ public record ScheduleResponse(
                 schedule.getStartsAt().toLocalDate(),
                 schedule.getStartsAt().toLocalTime(),
                 schedule.getEndsAt().toLocalTime(),
-                new ServiceResponse(schedule.getServiceId(), schedule.getServiceName(), schedule.getServicePrice(),
-                        String.valueOf(schedule.getServiceDurationMinutes())),
+                ServiceResponse.of(schedule),
                 establishment,
-                schedule.isDone(now) ? "done" : "pending",
-                schedule.getStartsAt().isAfter(now),
-                schedule.getStars());
+                schedule.state(now),
+                schedule.isCancelable(now),
+                schedule.getStars(),
+                schedule.getComment(),
+                schedule.getCanceledBy(),
+                schedule.getCancelReason());
     }
 
 }

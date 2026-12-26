@@ -3,7 +3,7 @@ package com.unixforge.nextserv.auth;
 import com.jayway.jsonpath.JsonPath;
 import com.unixforge.nextserv.IntegrationTest;
 import com.unixforge.nextserv.auth.dto.ResetPasswordRequest;
-import com.unixforge.nextserv.auth.service.PasswordRecoveryService;
+import com.unixforge.nextserv.shared.mail.Mailer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -110,7 +110,7 @@ class PasswordRecoveryTests extends IntegrationTest {
     void smtpWithPasswordRequiresTls() {
         JavaMailSenderImpl sender = new JavaMailSenderImpl();
         sender.setUsername("usuario");
-        new PasswordRecoveryService(null, null, null, null, null, sender, "smtp.example", "nextserv@example");
+        new Mailer(sender, "smtp.example", "nextserv@example");
 
         assertThat(sender.getJavaMailProperties()).containsEntry("mail.smtp.starttls.required", "true");
     }

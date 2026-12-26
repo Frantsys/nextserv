@@ -5,10 +5,13 @@ import com.unixforge.nextserv.establishment.EstablishmentCatalog;
 import com.unixforge.nextserv.establishment.EstablishmentSummary;
 import com.unixforge.nextserv.establishment.OpeningPeriod;
 import com.unixforge.nextserv.establishment.dto.CategoryResponse;
+import com.unixforge.nextserv.establishment.dto.EstablishmentDetailsResponse;
 import com.unixforge.nextserv.establishment.dto.EstablishmentResponse;
 import com.unixforge.nextserv.establishment.model.Establishment;
+import com.unixforge.nextserv.establishment.model.WeeklyPeriod;
 import com.unixforge.nextserv.establishment.repository.EstablishmentRepository;
 import com.unixforge.nextserv.establishment.repository.EstablishmentSearch;
+import com.unixforge.nextserv.establishment.repository.EstablishmentWriter;
 import com.unixforge.nextserv.favorite.service.FavoriteService;
 import com.unixforge.nextserv.shared.exception.BusinessException;
 import com.unixforge.nextserv.shared.exception.ResourceNotFoundException;
@@ -19,6 +22,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +39,7 @@ public class EstablishmentService implements EstablishmentCatalog {
 
     private final EstablishmentSearch search;
     private final EstablishmentRepository repository;
+    private final EstablishmentWriter writer;
     private final FavoriteService favoriteService;
     private final Clock clock;
 
@@ -72,10 +77,22 @@ public class EstablishmentService implements EstablishmentCatalog {
     }
 
     /** Sem outros estabelecimentos para comparar nem localização: tags vazias e proximity_meters nulo. */
-    public EstablishmentResponse findById(UUID id) {
+    public EstablishmentDetailsResponse findById(UUID id) {
         return repository.findById(id)
-                .map(establishment -> EstablishmentResponse.of(establishment, List.of(), null))
+                .map(establishment -> {
+                    List<WeeklyPeriod> hours = writer.findOpeningHours(List.of(id)).getOrDefault(id, List.of());
+                    return new EstablishmentDetailsResponse(EstablishmentResponse.of(establishment, List.of(), null),
+                            establishment.getPhone(), establishment.getDescription(), hours, isOpen(hours, LocalDateTime.now(clock)));
+                })
                 .orElseThrow(() -> new ResourceNotFoundException("Estabelecimento não encontrado"));
+    }
+
+    /** Em HH:mm, a ordem do texto é a das horas. */
+    private static boolean isOpen(List<WeeklyPeriod> hours, LocalDateTime now) {
+        String time = now.format(DateTimeFormatter.ofPattern("HH:mm"));
+
+        return hours.stream().anyMatch(period -> period.dayOfWeek() == now.getDayOfWeek().getValue()
+                && period.opensAt().compareTo(time) <= 0 && period.closesAt().compareTo(time) > 0);
     }
 
     @Override
@@ -88,6 +105,16 @@ public class EstablishmentService implements EstablishmentCatalog {
         repository.lockEstablishmentOf(serviceId);
 
         return repository.findService(serviceId);
+    }
+
+    @Override
+    public void lockForBooking(UUID establishmentId) {
+        repository.lockForBooking(establishmentId);
+    }
+
+    @Override
+    public boolean isOwner(UUID accountId, UUID establishmentId) {
+        return repository.existsByIdAndOwnerId(establishmentId, accountId);
     }
 
     @Override

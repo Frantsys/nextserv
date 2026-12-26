@@ -1,5 +1,6 @@
 import type { Coords } from "@/hooks/useLocation";
 import type { Place } from "@/types";
+import { formatPhone } from "@/utils/format";
 import { DEFAULT_CITY } from "@/utils/city";
 
 /** `key` identifica a linha na tela; o serviço novo ainda não tem `id`. */
@@ -10,6 +11,8 @@ export type PeriodForm = { opens: string; closes: string };
 export type PlaceFormValues = {
     displayName: string
     category: string
+    phone: string
+    description: string
     zipCode: string
     street: string
     number: string
@@ -24,6 +27,7 @@ export type PlaceFormValues = {
 const DAYS = 7;
 const WORKDAYS = 5;
 const ZIP_DIGITS = 8;
+const PHONE_DIGITS = 11;
 const MAX_PRICE = 99_999_999.99;
 const MAX_NUMBER = 999_999;
 const MIN_DURATION = 5;
@@ -38,7 +42,7 @@ export const newService = (): ServiceForm => ({ key: `novo-${++lastKey}`, id: nu
 export const newPeriod = (): PeriodForm => ({ opens: "08:00", closes: "18:00" });
 
 export const emptyPlace = (): PlaceFormValues => ({
-    displayName: "", category: "", zipCode: "", street: "", number: "", district: "", city: DEFAULT_CITY.name, position: null,
+    displayName: "", category: "", phone: "", description: "", zipCode: "", street: "", number: "", district: "", city: DEFAULT_CITY.name, position: null,
     services: [newService()],
     days: Array.from({ length: DAYS }, (_, day) => (day < WORKDAYS ? [newPeriod()] : [])),
 });
@@ -61,6 +65,8 @@ export function toPlaceForm(place: Place): PlaceFormValues {
     return {
         displayName: place.displayName,
         category: place.category,
+        phone: formatPhone(place.phone ?? ""),
+        description: place.description ?? "",
         zipCode: maskZipCode(address.zipCode),
         street: address.street,
         number: String(address.number),
@@ -83,6 +89,8 @@ export function toPlace(form: PlaceFormValues): Omit<Place, "id" | "slug"> {
     return {
         displayName: form.displayName.trim(),
         category: form.category.trim(),
+        phone: digits(form.phone, PHONE_DIGITS) || null,
+        description: form.description.trim() || null,
         address: {
             city: form.city.trim(),
             district: form.district.trim(),
@@ -108,6 +116,7 @@ export function validatePlace(form: PlaceFormValues) {
 
     required("displayName", form.displayName, "Informe o nome do local.");
     required("category", form.category, "Informe a categoria.");
+    if (form.phone && digits(form.phone, PHONE_DIGITS).length < PHONE_DIGITS - 1) errors.phone = "Informe o telefone com DDD.";
     if (digits(form.zipCode, ZIP_DIGITS).length !== ZIP_DIGITS) errors["address.zipCode"] = "Informe os 8 números do CEP.";
     required("address.street", form.street, "Informe a rua.");
     if (!form.number || Number(form.number) > MAX_NUMBER) errors["address.number"] = "Informe o número, ou 0 se não tiver.";
@@ -140,7 +149,7 @@ export function validatePlace(form: PlaceFormValues) {
 
 /** Os títulos das seções do formulário e as chaves de erro de cada uma. */
 const SECTIONS: [title: string, keys: RegExp][] = [
-    ["Sobre o local", /^(displayName|category)$/],
+    ["Sobre o local", /^(displayName|category|phone|description)$/],
     ["Endereço", /^(address|latitude|longitude)/],
     ["Serviços", /^services/],
     ["Horário de funcionamento", /^opening_hours/],

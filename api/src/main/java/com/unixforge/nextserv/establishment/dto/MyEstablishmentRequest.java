@@ -3,6 +3,7 @@ package com.unixforge.nextserv.establishment.dto;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.unixforge.nextserv.establishment.model.Address;
 import com.unixforge.nextserv.establishment.model.WeeklyPeriod;
+import com.unixforge.nextserv.shared.validation.FreeText;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -29,6 +30,14 @@ public record MyEstablishmentRequest(
         @Pattern(regexp = TEXT, message = "Informe uma categoria válida.")
         @Size(max = 60, message = "A categoria deve ter no máximo 60 caracteres.")
         String category,
+
+        // Opcional. Só os dígitos, com o DDD
+        @Pattern(regexp = "[0-9]{10,11}", message = "Informe o telefone com DDD.")
+        String phone,
+
+        @Pattern(regexp = FreeText.PATTERN, message = "A descrição tem caracteres inválidos.")
+        @Size(max = 500, message = "A descrição deve ter no máximo 500 caracteres.")
+        String description,
 
         @NotNull(message = "Informe o endereço.")
         @Valid
@@ -60,6 +69,8 @@ public record MyEstablishmentRequest(
     public MyEstablishmentRequest {
         displayName = strip(displayName);
         category = strip(category);
+        phone = phone == null || phone.isBlank() ? null : phone.replaceAll("[ ()-]", "");
+        description = FreeText.clean(description);
     }
 
     public record AddressRequest(

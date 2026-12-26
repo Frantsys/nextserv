@@ -1,6 +1,8 @@
 package com.unixforge.nextserv.auth.repository;
 
 import com.unixforge.nextserv.auth.model.Account;
+import com.unixforge.nextserv.shared.account.AccountContact;
+import com.unixforge.nextserv.shared.account.AccountDirectory;
 import com.unixforge.nextserv.shared.security.TokenVersions;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -8,10 +10,12 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface AccountRepository extends JpaRepository<Account, UUID>, TokenVersions {
+public interface AccountRepository extends JpaRepository<Account, UUID>, TokenVersions, AccountDirectory {
 
     // lower() dos dois lados para usar o índice uk_accounts_email
     @Query("SELECT a FROM Account a WHERE lower(a.email) = lower(:email)")
@@ -22,6 +26,13 @@ public interface AccountRepository extends JpaRepository<Account, UUID>, TokenVe
     @Override
     @Query("SELECT a.tokenVersion FROM Account a WHERE a.id = :accountId")
     Optional<Integer> findTokenVersion(UUID accountId);
+
+    @Override
+    @Query("""
+            SELECT new com.unixforge.nextserv.shared.account.AccountContact(a.id, a.username, a.email)
+            FROM Account a WHERE a.id IN :accountIds
+            """)
+    List<AccountContact> findContacts(Collection<UUID> accountIds);
 
     /** Troca o código da conta, a não ser que o anterior tenha saído depois de {@code lastSent}. */
     @Transactional

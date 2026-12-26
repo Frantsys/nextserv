@@ -69,7 +69,7 @@ public class MyEstablishmentService {
         String slug = base;
         // Quem decide se o slug está livre é a chave única, que também vale entre cadastros simultâneos
         try {
-            while (!writer.insert(id, accountId, slug, request.displayName(), request.category(),
+            while (!writer.insert(id, accountId, slug, request.displayName(), request.category(), request.phone(), request.description(),
                     request.address().toAddress(), request.latitude(), request.longitude())) {
                 slug = base + "-" + UUID.randomUUID().toString().substring(0, 8);
             }
@@ -91,7 +91,7 @@ public class MyEstablishmentService {
             throw notFound();
         }
 
-        writer.update(id, request.displayName(), request.category(), request.address().toAddress(),
+        writer.update(id, request.displayName(), request.category(), request.phone(), request.description(), request.address().toAddress(),
                 request.latitude(), request.longitude());
         saveServicesAndOpeningHours(id, request);
 

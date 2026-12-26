@@ -1,6 +1,7 @@
 package com.unixforge.nextserv.establishment.controller;
 
 import com.unixforge.nextserv.establishment.dto.CategoryResponse;
+import com.unixforge.nextserv.establishment.dto.EstablishmentDetailsResponse;
 import com.unixforge.nextserv.establishment.dto.EstablishmentResponse;
 import com.unixforge.nextserv.establishment.service.EstablishmentService;
 import com.unixforge.nextserv.establishment.validation.BoundingBox;
@@ -74,7 +75,7 @@ class EstablishmentController {
     }
 
     @GetMapping("/{id}")
-    EstablishmentResponse findById(@PathVariable UUID id) {
+    EstablishmentDetailsResponse findById(@PathVariable UUID id) {
         return service.findById(id);
     }
 

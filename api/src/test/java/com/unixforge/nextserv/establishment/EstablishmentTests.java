@@ -376,9 +376,20 @@ class EstablishmentTests extends IntegrationTest {
 
     // E10
     @Test
-    void detailsHaveTheSameFormat() throws Exception {
+    void detailsAddContactAndOpeningHoursToTheSameFormat() throws Exception {
+        jdbc.update("UPDATE establishments SET phone = '8334210000', description = 'Texto' WHERE id = ?", CLINICA);
+        LocalDateTime now = LocalDateTime.now(clock);
+        int today = now.getDayOfWeek().getValue();
+        insertOpeningHours(CLINICA, today, "00:00", "24:00");
+        String details = CLINICA_JSON.formatted("null").stripTrailing();
+
         mvc.perform(get(PATH + "/" + CLINICA)).andExpect(status().isOk())
-                .andExpect(content().json(CLINICA_JSON.formatted("null"), JsonCompareMode.STRICT));
+                .andExpect(content().json(details.substring(0, details.length() - 1) + """
+                        , "phone": "8334210000", "description": "Texto", "open_now": true,
+                        "opening_hours": [{"day_of_week": %d, "opens_at": "00:00", "closes_at": "24:00"}]}
+                        """.formatted(today), JsonCompareMode.STRICT));
+        mvc.perform(get(PATH + "/" + BARBEARIA)).andExpect(jsonPath("$.phone").value(nullValue()))
+                .andExpect(jsonPath("$.open_now").value(false)).andExpect(jsonPath("$.opening_hours", empty()));
         mvc.perform(get(PATH + "/" + UUID.randomUUID())).andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value("Estabelecimento não encontrado"));
         mvc.perform(get(PATH + "/1")).andExpect(status().isBadRequest());

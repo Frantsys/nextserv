@@ -43,7 +43,7 @@ const TITLES: Record<string, string> = {
 function titleOf(path: string) {
   if (path === "/") return "NextServ";
   const screen = TITLES[path]
-    ?? (path.startsWith("/places/") ? "Editar local" : path.startsWith("/establishment/") ? "Local" : "Página não encontrada");
+    ?? (path.endsWith("/schedules") ? "Agendamentos" : path.startsWith("/places/") ? "Editar local" : path.startsWith("/establishment/") ? "Local" : "Página não encontrada");
   return `${screen} · NextServ`;
 }
 
@@ -150,6 +150,11 @@ export default function RootLayout() {
       <Stack.Screen
         name="places/[id]"
         options={{ title: "Editar local", headerShown: false }}
+      />
+
+      <Stack.Screen
+        name="places/[id]/schedules"
+        options={{ title: "Agendamentos", headerShown: false }}
       />
 
       <Stack.Screen

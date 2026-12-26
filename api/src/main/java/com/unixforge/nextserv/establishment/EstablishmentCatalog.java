@@ -14,6 +14,11 @@ public interface EstablishmentCatalog {
     /** Na transação de quem chama: até ela terminar, o serviço e o horário do local não mudam. */
     Optional<BookableService> findServiceForBooking(UUID serviceId);
 
+    /** Na transação de quem chama: até ela terminar, o horário do local não muda. */
+    void lockForBooking(UUID establishmentId);
+
+    boolean isOwner(UUID accountId, UUID establishmentId);
+
     /** Em uma única consulta. Ids inexistentes são ignorados e a ordem do resultado não é garantida. */
     List<EstablishmentSummary> findEstablishments(Collection<UUID> establishmentIds);
 

@@ -27,6 +27,7 @@ export { default as Maximize2 } from "lucide-react-native/icons/maximize-2";
 export { default as Minimize2 } from "lucide-react-native/icons/minimize-2";
 export { default as Navigation } from "lucide-react-native/icons/navigation";
 export { default as PawPrint } from "lucide-react-native/icons/paw-print";
+export { default as Phone } from "lucide-react-native/icons/phone";
 export { default as Plus } from "lucide-react-native/icons/plus";
 export { default as Scissors } from "lucide-react-native/icons/scissors";
 export { default as Search } from "lucide-react-native/icons/search";

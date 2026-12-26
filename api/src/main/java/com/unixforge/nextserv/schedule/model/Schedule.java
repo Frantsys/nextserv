@@ -9,9 +9,10 @@ import jakarta.persistence.Table;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -22,6 +23,9 @@ import java.util.UUID;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Schedule {
+
+    /** Antecedência do lembrete. */
+    public static final Duration REMINDER_NOTICE = Duration.ofHours(24);
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -45,18 +49,48 @@ public class Schedule {
 
     private Instant canceledAt;
 
-    @Setter
+    /** {@code customer} ou {@code owner}. */
+    private String canceledBy;
+
+    private String cancelReason;
+
     private Integer stars;
 
-    public Schedule(UUID accountId, BookableService service, LocalDateTime startsAt) {
+    private String comment;
+
+    private Instant remindedAt;
+
+    public Schedule(UUID accountId, BookableService service, LocalDateTime startsAt, Clock clock) {
         this.accountId = accountId;
         this.establishmentId = service.establishment().id();
         this.serviceId = service.id();
         this.serviceName = service.name();
         this.servicePrice = service.price();
         this.serviceDurationMinutes = service.durationMinutes();
+        moveTo(startsAt, clock);
+    }
+
+    /** Mantém o preço e a duração combinados. */
+    public void moveTo(LocalDateTime startsAt, Clock clock) {
         this.startsAt = startsAt;
-        this.endsAt = startsAt.plusMinutes(service.durationMinutes());
+        this.endsAt = startsAt.plusMinutes(serviceDurationMinutes);
+        // Em cima da hora não há lembrete: a pessoa acabou de escolher o horário
+        boolean tooLate = !startsAt.isAfter(LocalDateTime.now(clock).plus(REMINDER_NOTICE));
+        this.remindedAt = tooLate ? clock.instant() : null;
+    }
+
+    public void rate(int stars, String comment) {
+        this.stars = stars;
+        this.comment = comment;
+    }
+
+    /** Ainda não começou. */
+    public boolean isCancelable(LocalDateTime now) {
+        return canceledAt == null && startsAt.isAfter(now);
+    }
+
+    public String state(LocalDateTime now) {
+        return canceledAt != null ? "canceled" : isDone(now) ? "done" : "pending";
     }
 
     public boolean isDone(LocalDateTime now) {

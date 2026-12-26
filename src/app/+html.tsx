@@ -6,8 +6,8 @@ const NO_PAGE_SCROLL = "html, body { overflow: clip !important; }";
 
 // anel azul com vão branco: aparece sobre branco e sobre azul. Os campos têm o próprio
 const FOCUS = `
-:focus-visible:not(input):not(h1):not(h2) { outline: 2px solid #2563EB; outline-offset: 2px; box-shadow: 0 0 0 2px #ffffff !important; }
-input:focus-visible { outline: none; }
+:focus-visible:not(input):not(textarea):not(h1):not(h2) { outline: 2px solid #2563EB; outline-offset: 2px; box-shadow: 0 0 0 2px #ffffff !important; }
+input:focus-visible, textarea:focus-visible { outline: none; }
 /* só recebem o foco por código, para o leitor de tela; o Tab não passa por eles */
 h1:focus, h2:focus { outline: none; }
 `;

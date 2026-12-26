@@ -7,10 +7,10 @@ import { categoryIcon } from "@/utils/category";
 import { formatAddress } from "@/utils/format";
 import { StyleSheet, View } from "react-native";
 
-type PlaceItemProps = { place: Place; onOpen: () => void; onEdit: () => void };
+type PlaceItemProps = { place: Place; onOpen: () => void; onEdit: () => void; onSchedules: () => void };
 
 /** Um local na lista de quem o cadastrou. */
-export function PlaceItem({ place, onOpen, onEdit }: PlaceItemProps) {
+export function PlaceItem({ place, onOpen, onEdit, onSchedules }: PlaceItemProps) {
     const { displayName, category, address, services } = place;
     const subtle = colors.subtle_foreground["DEFAULT"];
     return (
@@ -25,9 +25,10 @@ export function PlaceItem({ place, onOpen, onEdit }: PlaceItemProps) {
                     <Txt variant="bodySm" color={subtle}>{formatAddress(address)}, {address.city}</Txt>
                 </View>
             </View>
+            <Button label="Agendamentos" accessibilityLabel={`Agendamentos de ${displayName}`} onPress={onSchedules} />
             <View style={styles.row}>
                 <Button variant="outline" label="Ver página" accessibilityLabel={`Ver página de ${displayName}`} onPress={onOpen} style={styles.main} />
-                <Button label="Editar" accessibilityLabel={`Editar ${displayName}`} onPress={onEdit} style={styles.main} />
+                <Button variant="outline" label="Editar" accessibilityLabel={`Editar ${displayName}`} onPress={onEdit} style={styles.main} />
             </View>
         </View>
     );

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Linking, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Heart, MapPin, Navigation, Star } from "@/icons";
+import { Clock, Heart, MapPin, Navigation, Phone, Star } from "@/icons";
 import { Button } from "@/components/atoms/Button";
 import { Divider } from "@/components/atoms/Divider";
 import { IconButton } from "@/components/atoms/IconButton";
@@ -9,14 +9,16 @@ import { IconTile } from "@/components/atoms/IconTile";
 import { Skeleton } from "@/components/atoms/Skeleton";
 import { Txt } from "@/components/atoms/Txt";
 import { ServiceItem, ServiceItemSkeleton } from "@/components/molecules/ServiceItem";
+import { WeekHours } from "@/components/molecules/WeekHours";
 import { GuestDialog } from "@/components/organisms/GuestDialog";
+import { Reviews } from "@/components/organisms/Reviews";
 import { ApiError } from "@/services/api";
 import { setFavorite, useFavoriteIds } from "@/services/favorites";
 import { useSignedIn } from "@/services/session";
 import { colors, typography } from "@/theme";
-import { EstablishmentSearchResultDto } from "@/types";
+import { EstablishmentDetails } from "@/types";
 import { categoryIcon } from "@/utils/category";
-import { formatAddress, formatRating } from "@/utils/format";
+import { formatAddress, formatPhone, formatRating } from "@/utils/format";
 import { openRoute } from "@/utils/route";
 import { useDesktop } from "@/hooks/useDesktop";
 import { showToast } from "@/utils/toast";
@@ -24,7 +26,7 @@ import { showToast } from "@/utils/toast";
 const subtle = colors.subtle_foreground["DEFAULT"];
 
 type EstablishmentInfoProps = {
-    item: EstablishmentSearchResultDto
+    item: EstablishmentDetails
     /** Vem da página, que já busca os favoritos junto com o local. */
     favoriteIds: ReturnType<typeof useFavoriteIds>
     /** Serviço que está sendo agendado. */
@@ -85,7 +87,24 @@ export function EstablishmentInfo({ item, favoriteIds: [favorites, setFavorites]
                 <MapPin size={20} color={subtle} />
                 <Txt color={subtle} style={styles.main}>{formatAddress(item.address)}, {item.address.city}</Txt>
             </View>
-            <Button variant="outline" label="Como chegar" icon={<Navigation size={20} color={colors.foreground["DEFAULT"]} />} onPress={() => openRoute(item)} />
+            <View style={styles.inline}>
+                <Clock size={20} color={subtle} />
+                <Txt variant="label" color={item.open_now ? colors.secondary_text["DEFAULT"] : subtle}>{item.open_now ? "Aberto agora" : "Fechado agora"}</Txt>
+            </View>
+            {item.description && <Txt>{item.description}</Txt>}
+            <View style={styles.actions}>
+                <Button variant="outline" label="Como chegar" icon={<Navigation size={20} color={colors.foreground["DEFAULT"]} />} onPress={() => openRoute(item)} style={styles.action} />
+                {item.phone && (
+                    <Button
+                        variant="outline"
+                        label={formatPhone(item.phone)}
+                        accessibilityLabel={`Ligar para ${formatPhone(item.phone)}`}
+                        icon={<Phone size={20} color={colors.foreground["DEFAULT"]} />}
+                        onPress={() => Linking.openURL(`tel:${item.phone}`).catch(() => showToast("error", "Não foi possível abrir o telefone."))}
+                        style={styles.action}
+                    />
+                )}
+            </View>
             <View style={styles.divider}><Divider /></View>
             <Txt variant="h2" level={2}>Serviços</Txt>
             {item.services.length === 0 && <Txt color={subtle}>Nenhum serviço disponível no momento.</Txt>}
@@ -97,6 +116,12 @@ export function EstablishmentInfo({ item, favoriteIds: [favorites, setFavorites]
                     onBook={() => router.push({ pathname: "/establishment/[id]", params: { id, service: service.id } })}
                 />
             ))}
+            <View style={styles.divider}><Divider /></View>
+            <Txt variant="h2" level={2}>Horário de funcionamento</Txt>
+            <WeekHours hours={item.opening_hours} />
+            <View style={styles.divider}><Divider /></View>
+            <Txt variant="h2" level={2}>Avaliações</Txt>
+            <Reviews establishmentId={id} />
             <GuestDialog
                 visible={askLogin}
                 title="Entre para salvar favoritos"
@@ -134,6 +159,14 @@ export function EstablishmentInfoSkeleton() {
 }
 
 const styles = StyleSheet.create({
+    actions: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 12,
+    },
+    action: {
+        flexGrow: 1,
+    },
     header: {
         flexDirection: "row",
         alignItems: "center",

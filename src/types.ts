@@ -16,7 +16,7 @@ export interface Category {
 
 export type TagType = "closer" | "best_price" | "best_rating"
 
-export type ScheduleState = "pending" | "done"
+export type ScheduleState = "pending" | "done" | "canceled"
 
 
 export interface ServiceDto {
@@ -54,6 +54,25 @@ export interface EstablishmentSearchResultDto {
     services: ServiceDto[]
 }
 
+/** O local na página dele. */
+export interface EstablishmentDetails extends EstablishmentSearchResultDto {
+    /** Só os números, com o DDD. */
+    phone: string | null
+    description: string | null
+    opening_hours: OpeningHours[]
+    open_now: boolean
+}
+
+/** Avaliação com comentário; `author` é só o primeiro nome. */
+export interface Review {
+    id: string
+    author: string
+    stars: number
+    comment: string
+    day: string
+    service_name: string
+}
+
 export interface Schedule {
     id: string
 
@@ -68,6 +87,15 @@ export interface Schedule {
     cancelable: boolean
     /** Nota de 1 a 5 dada por quem foi atendido. */
     stars: number | null
+    comment: string | null
+    canceled_by: "customer" | "owner" | null
+    /** Só quando foi o dono do local que cancelou. */
+    cancel_reason: string | null
+}
+
+/** Um agendamento visto pelo dono do local. */
+export interface CustomerSchedule extends Pick<Schedule, "id" | "day" | "start_time" | "end_time" | "service" | "state" | "cancelable"> {
+    customer_name: string
 }
 
 
@@ -85,6 +113,9 @@ export interface Place {
     slug: string
     displayName: string
     category: string
+    /** Só os números, com o DDD. */
+    phone: string | null
+    description: string | null
     address: Address
     latitude: number
     longitude: number

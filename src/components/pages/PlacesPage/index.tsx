@@ -43,6 +43,7 @@ export function PlacesPage() {
                                 <PlaceItem
                                     place={place}
                                     onOpen={() => router.push({ pathname: "/establishment/[id]", params: { id: place.id } })}
+                                    onSchedules={() => router.push({ pathname: "/places/[id]/schedules", params: { id: place.id } })}
                                     onEdit={() => router.push({ pathname: "/places/[id]", params: { id: place.id } })}
                                 />
                             </Appear>

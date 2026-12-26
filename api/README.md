@@ -23,7 +23,7 @@ docker compose up -d postgres mailpit
 
 ### Email de verdade
 
-Por padrão, os emails de recuperação de senha param no Mailpit local. Para enviá-los, preencha no `.env` as variáveis `MAIL_*` com os dados do seu provedor de SMTP e reinicie a API. Use a porta com STARTTLS (em geral, 587): com `MAIL_USERNAME` preenchido, a API se recusa a enviar sem TLS. `MAIL_FROM` precisa ser um remetente aceito pelo provedor.
+Por padrão, os emails (recuperação de senha, lembrete e aviso de cancelamento) param no Mailpit local. Para enviá-los, preencha no `.env` as variáveis `MAIL_*` com os dados do seu provedor de SMTP e reinicie a API. Use a porta com STARTTLS (em geral, 587): com `MAIL_USERNAME` preenchido, a API se recusa a enviar sem TLS. `MAIL_FROM` precisa ser um remetente aceito pelo provedor.
 
 ### Login com o Google
 
@@ -56,7 +56,7 @@ Requer Docker ativo: os testes sobem um PostgreSQL 16 com Testcontainers.
 | `CORS_ALLOWED_ORIGINS` | nenhuma; `http://localhost:8081` no perfil `dev`; `http://localhost:3000` (ou `WEB_PORT`) e `http://localhost:8081` no compose | Origens de onde o navegador pode chamar a API, separadas por vírgula |
 | `SERVER_FORWARD_HEADERS_STRATEGY` | `none` | `native` atrás de um proxy, para o limite de tentativas usar o IP de cada pessoa. Só se a API for alcançável apenas pelo proxy |
 | `API_PUBLIC_URL` | `http://localhost:8080` (ou `API_PORT`, no compose) | Endereço da API visto pelo navegador, para a volta do login com o Google |
-| `MAIL_HOST`, `MAIL_PORT` | Mailpit no compose e no perfil `dev`; fora deles, nenhum e `587` | Servidor SMTP; sem `MAIL_HOST`, a recuperação de senha fica desligada |
+| `MAIL_HOST`, `MAIL_PORT` | Mailpit no compose e no perfil `dev`; fora deles, nenhum e `587` | Servidor SMTP; sem `MAIL_HOST`, a recuperação de senha fica desligada e nenhum lembrete ou aviso é enviado |
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | vazios | Acesso ao servidor SMTP |
 | `MAIL_FROM` | `NextServ <nextserv@localhost>` | Remetente dos emails |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | vazios | Login com o Google; sem as duas, ele fica desligado |
@@ -89,10 +89,15 @@ Prefixo `/v1/api`.
 | `PUT /my/establishments/{id}` | token | Altera o local; o corpo substitui tudo |
 | `GET /favorites` | token | Ids dos favoritos |
 | `PUT` e `DELETE /favorites/{establishmentId}` | token | Marca e desmarca |
-| `GET /schedules?from=&to=` | token | Agendamentos da conta |
+| `GET /establishments/{id}/reviews?page=&size=` | público | Avaliações com comentário, da mais recente à mais antiga; total em `X-Total-Count` |
+| `GET /schedules?from=&to=&canceled=` | token | Agendamentos da conta; `canceled=true` traz também os cancelados |
 | `POST /schedules` | token | Agenda `{serviceId, day, start_time}` |
 | `DELETE /schedules/{id}` | token | Cancela, antes do início |
-| `PUT /schedules/{id}/rating` | token | Avalia `{stars}`, depois do fim |
+| `GET /schedules/{id}/availability` | token | Horários para onde o agendamento pode ir |
+| `PUT /schedules/{id}/time` | token | Remarca para `{day, start_time}`, antes do início |
+| `PUT /schedules/{id}/rating` | token | Avalia `{stars, comment}`, depois do fim; `comment` é opcional |
+| `GET /my/establishments/{id}/schedules` | token do dono | Quem agendou no local, de hoje em diante |
+| `DELETE /my/establishments/{id}/schedules/{scheduleId}` | token do dono | Cancela com `{reason}`, antes do início, e avisa o cliente por email |
 
 O token vai no header `Authorization: Bearer <token>`. Token inválido, expirado ou anterior à última troca de senha recebe 401 também nas rotas públicas.
 
@@ -112,18 +117,22 @@ Todo erro tem o mesmo formato:
 - **Horários**: a availability devolve sempre 7 dias seguidos, a partir de hoje se ainda houver início futuro hoje, senão de amanhã. Os inícios são de hora em hora a partir da abertura de cada período de atendimento, desde que o serviço termine até o fim dele, e os que já passaram não aparecem. Dia com `times` vazio está fechado ou o serviço não cabe nele. `available: false` é horário ocupado no local ou, com token, na agenda da conta.
 - **Agendar** aceita só os inícios que a availability lista: fora deles, 400; ocupado, 409. `end_time` `0:00` é a meia-noite do fim do dia.
 - **Cancelar** só antes do início (`cancelable: true`); depois, 409. Repetir um cancelamento responde 204.
-- **Avaliar** só depois do fim (`state: "done"`); antes, 409. São de 1 a 5 estrelas, e avaliar de novo troca a nota.
+- **Remarcar** muda o mesmo agendamento: se o novo horário for recusado (400 ou 409), o antigo continua valendo. O preço e a duração são os combinados, mesmo que o serviço tenha mudado ou saído do local.
+- **Cancelamento pelo dono**: o motivo é obrigatório, até 300 caracteres, e vai para o cliente em `cancel_reason`, com `canceled_by` `owner`. Repetir responde 204, sem trocar o motivo nem mandar outro email.
+- **Lembrete**: sai por email cerca de 24 h antes, uma vez só. Quem marca ou remarca com menos de 24 h não recebe. A API procura os próximos a cada 5 minutos e marca cada um no banco antes de enviar; por isso, se o servidor de email falhar naquele envio, esse lembrete não é repetido.
+- **Avaliar** só depois do fim (`state: "done"`); antes, 409. São de 1 a 5 estrelas, e avaliar de novo troca a nota e o comentário, de até 500 caracteres. Os comentários são públicos, só com o primeiro nome da pessoa.
 - **Cadastrar locais**: qualquer conta pode ter até 20 (depois, 409), e o local aparece na busca na hora. Local de outra conta, ou anterior ao cadastro e por isso sem dono, responde 404 em `/my/establishments`. O corpo, igual no `POST` e no `PUT`:
 
   ```json
   {"displayName": "Barbearia do Zé", "category": "Barbearia",
+   "phone": "83999990000", "description": "Cortes e barba.",
    "address": {"city": "Natal", "district": "Tirol", "street": "Av. Afonso Pena", "number": 10, "zipCode": "59020-100"},
    "latitude": -5.79, "longitude": -35.21,
    "services": [{"id": null, "name": "Corte", "price": 40.00, "duration_minutes": 30}],
    "opening_hours": [{"day_of_week": 1, "opens_at": "08:00", "closes_at": "12:00"}]}
   ```
 
-  A resposta é o mesmo corpo mais `id` e `slug`, que sai do nome no cadastro e não muda depois. `number` 0 é sem número. São de 1 a 50 serviços, de 5 a 1440 minutos, e de 1 a 28 períodos, com horas em `HH:mm` e sem sobreposição no mesmo dia.
+  A resposta é o mesmo corpo mais `id` e `slug`, que sai do nome no cadastro e não muda depois. `phone`, com DDD, e `description`, de até 500 caracteres, são opcionais. `number` 0 é sem número. São de 1 a 50 serviços, de 5 a 1440 minutos, e de 1 a 28 períodos, com horas em `HH:mm` e sem sobreposição no mesmo dia.
 - **Editar serviços**: no `PUT`, serviço com `id` é alterado, sem `id` é criado, e o que não veio é removido: some da busca e não pode mais ser agendado. Os agendamentos já feitos não mudam, nem com a troca do horário de funcionamento. `id` que não é de um serviço atual do local responde 400.
 - **Recuperação de senha**: o código tem 8 dígitos, vale por 15 minutos e por 5 tentativas, e serve uma vez só. Sai no máximo um email por minuto para cada conta; um pedido antes disso também responde 202, sem reenviar. Código errado, vencido ou usado responde 400 com `fields.code`.
 - **Login com o Google**: `redirect_uri` é `nextserv://google` ou uma origem de `CORS_ALLOWED_ORIGINS` seguida de `/google`. `code_challenge` é o SHA-256 do `code_verifier` em base64url sem padding. A volta traz `code`, válido por 1 minuto, ou `error` com `access_denied` (a pessoa cancelou) ou `failed`.

@@ -16,18 +16,22 @@ import { Coords, useLocation } from "@/hooks/useLocation";
 import { ReturnParams } from "@/services/auth";
 import { useEstablishment, useEstablishments } from "@/services/establishments";
 import { useFavoriteIds } from "@/services/favorites";
+import { useSchedules } from "@/services/schedules";
 
 export function EstablishmentPage() {
     const router = useRouter();
     const desktop = useDesktop();
-    const { id, service: serviceId, day, time } = useLocalSearchParams<ReturnParams & { id: string }>();
+    const { id, service: serviceId, day, time, move } = useLocalSearchParams<ReturnParams & { id: string; move?: string }>();
     const { data, error, retry } = useEstablishment(id);
     const favoriteIds = useFavoriteIds();
     const { coords } = useLocation();
     // 400 é um id malformado, vindo de um link
     const notFound = error?.status === 404 || error?.status === 400;
     const item = notFound ? undefined : data;
-    const service = item?.services.find((s) => s.id === serviceId);
+    const agenda = useSchedules();
+    const moving = agenda.data?.find((schedule) => schedule.id === move && schedule.cancelable && schedule.establishment.id === id);
+    // o serviço marcado pode ter saído do local
+    const service = moving?.service ?? item?.services.find((s) => s.id === serviceId);
 
     // os vizinhos do último local aberto: continuam no mapa enquanto o próximo carrega
     const [center, setCenter] = useState<Coords | null>(null);
@@ -41,7 +45,7 @@ export function EstablishmentPage() {
     // na mesma tela, para o mapa ir de um local ao outro sem recomeçar
     function select(next: string) {
         setFrames((count) => count + 1);
-        if (next !== id) router.setParams({ id: next, service: undefined, day: undefined, time: undefined });
+        if (next !== id) router.setParams({ id: next, service: undefined, day: undefined, time: undefined, move: undefined });
     }
 
     const goHome = () => router.dismissTo("/(tabs)/home");
@@ -68,7 +72,7 @@ export function EstablishmentPage() {
                     </View>
                 }
                 aside={item && service && (
-                    <Booking key={service.id} item={item} service={service} initialDay={day} initialTime={time} onClose={closeBooking} />
+                    <Booking key={moving?.id ?? service.id} item={item} service={service} initialDay={day} initialTime={time} moving={moving} onClose={closeBooking} />
                 )}
             >
                 {notFound ? (

@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import { CalendarX } from "@/icons";
 import { Appear } from "@/components/atoms/Appear";
 import { Txt } from "@/components/atoms/Txt";
+import { InputGroup } from "@/components/molecules/InputGroup";
 import { Dialog } from "@/components/molecules/Dialog";
 import { EmptyState } from "@/components/molecules/EmptyState";
 import { LoadError } from "@/components/molecules/LoadError";
@@ -23,6 +24,7 @@ import { showToast } from "@/utils/toast";
 const describe = (schedule: Schedule) =>
     `${schedule.service.name}, ${schedule.establishment.displayName}. ${formatDay(schedule.day)}, ${formatTimeRange(schedule)}.`;
 
+const MAX_COMMENT = 500;
 const NO_ANSWER = "Sem resposta. Tente de novo em instantes.";
 // o diálogo some em 250 ms na web e, até lá, puxa o foco de volta
 const DIALOG_EXIT = 300;
@@ -44,7 +46,7 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
     // o item cancelado some antes de sair da lista
     const [leaving, setLeaving] = useState<string | null>(null);
     // 0 enquanto nenhuma estrela foi escolhida
-    const [toRate, setToRate] = useState<{ schedule: Schedule; stars: number } | null>(null);
+    const [toRate, setToRate] = useState<{ schedule: Schedule; stars: number; comment: string } | null>(null);
 
     // o diálogo fica aberto até a resposta
     const [sending, setSending] = useState(false);
@@ -96,8 +98,8 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
         setTitleFocus((count) => count + 1);
     }
 
-    async function rate(id: string, stars: number) {
-        const failure = await send(() => rateSchedule(id, stars));
+    async function rate(id: string, stars: number, comment: string) {
+        const failure = await send(() => rateSchedule(id, stars, comment));
         if (failure) {
             const { status, message } = failure;
             if (status === 401) return;
@@ -106,7 +108,7 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
             showToast("error", status === 0 ? NO_ANSWER : message);
             return change((current) => current);
         }
-        change((current) => current.map((schedule) => (schedule.id === id ? { ...schedule, stars } : schedule)));
+        change((current) => current.map((schedule) => (schedule.id === id ? { ...schedule, stars, comment: comment.trim() || null } : schedule)));
         showToast("success", "Avaliação enviada");
     }
 
@@ -153,8 +155,12 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
                         <ScheduleItem
                             schedule={schedule}
                             onOpen={() => router.push({ pathname: "/establishment/[id]", params: { id: schedule.establishment.id } })}
+                            onMove={() => router.push({
+                                pathname: "/establishment/[id]",
+                                params: { id: schedule.establishment.id, move: schedule.id },
+                            })}
                             onCancel={() => setToCancel(schedule)}
-                            onRate={() => setToRate({ schedule, stars: schedule.stars ?? 0 })}
+                            onRate={() => setToRate({ schedule, stars: schedule.stars ?? 0, comment: schedule.comment ?? "" })}
                         />
                     </Animated.View>
                 </Appear>
@@ -176,11 +182,21 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
                 text={toRate ? describe(toRate.schedule) : ""}
                 onClose={() => setToRate(null)}
                 actions={[
-                    { label: "Enviar avaliação", disabled: !toRate?.stars, loading: sending, onPress: () => toRate && rate(toRate.schedule.id, toRate.stars) },
+                    { label: "Enviar avaliação", disabled: !toRate?.stars, loading: sending, onPress: () => toRate && rate(toRate.schedule.id, toRate.stars, toRate.comment) },
                     { label: "Agora não", variant: "text", onPress: () => setToRate(null) },
                 ]}
             >
                 <StarRating value={toRate?.stars ?? 0} onChange={(stars) => toRate && !sending && setToRate({ ...toRate, stars })} />
+                <InputGroup
+                    label="Comentário (opcional)"
+                    placeholder="O que você achou?"
+                    help="Aparece na página do local, com o seu primeiro nome."
+                    multiline
+                    maxLength={MAX_COMMENT}
+                    editable={!sending}
+                    value={toRate?.comment ?? ""}
+                    onChangeText={(comment) => toRate && setToRate({ ...toRate, comment })}
+                />
             </Dialog>
         </>
     );

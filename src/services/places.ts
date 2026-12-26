@@ -1,7 +1,7 @@
 import { useQuery } from "@/hooks/useQuery";
 import { request } from "@/services/api";
 import { useToken } from "@/services/session";
-import { Place } from "@/types";
+import { CustomerSchedule, Place } from "@/types";
 
 const PATH = "/my/establishments";
 
@@ -14,6 +14,15 @@ export function usePlace(id: string) {
     const token = useToken();
     return useQuery(token && `${id} ${token}`, () => request<Place>(`${PATH}/${encodeURIComponent(id)}`), id);
 }
+
+/** Quem agendou no local, de hoje em diante. */
+export function useCustomerSchedules(id: string) {
+    const token = useToken();
+    return useQuery(token && `${id} ${token}`, () => request<CustomerSchedule[]>(`${PATH}/${encodeURIComponent(id)}/schedules`), id);
+}
+
+export const cancelCustomerSchedule = (placeId: string, id: string, reason: string) =>
+    request(`${PATH}/${encodeURIComponent(placeId)}/schedules/${encodeURIComponent(id)}`, { method: "DELETE", body: { reason } });
 
 /** Sem `id`, cadastra um local novo. */
 export const savePlace = (body: Omit<Place, "id" | "slug">, id?: string) =>

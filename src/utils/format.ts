@@ -40,6 +40,17 @@ export function formatDayShort(day: string) {
     return `${WEEK_SHORT[new Date(year, month - 1, date).getDay()]}, ${date} de ${MONTHS[month - 1].slice(0, 3).toLowerCase()}`;
 }
 
+/** "2026-12-17" vira "17/12/2026". */
+export const formatDate = (day: string) => day.split("-").reverse().join("/");
+
+/** "83999990000" vira "(83) 99999-0000", também enquanto a pessoa digita. */
+export function formatPhone(text: string) {
+    const digits = text.replace(/\D/g, "").slice(0, 11);
+    if (digits.startsWith("0800")) return digits.replace(/^(\d{4})(\d{3})(\d)/, "$1 $2 $3");
+    return digits.replace(/^(\d{2})(\d)/, "($1) $2").replace(digits.length > 10 ? /(\d{5})(\d{1,4})$/ : /( \d{4})(\d{1,4})$/, "$1-$2");
+}
+
+console.assert(["83", "839", "8334210000", "83999990000", "08001234567"].map(formatPhone).join("|") === "83|(83) 9|(83) 3421-0000|(83) 99999-0000|0800 123 4567", "formatPhone");
 console.assert(formatPrice(40) === "R$\u00A040,00" && formatPrice(1234.5) === "R$\u00A01.234,50" && formatPrice(1234567) === "R$\u00A01.234.567,00", "formatPrice");
 console.assert([40, 60, 90].map(formatDuration).join() === "40 min,1 h,1 h 30 min", "formatDuration");
 console.assert(formatDayShort("2026-12-17") === "Qui, 17 de dez", "formatDayShort");
