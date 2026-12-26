@@ -4,7 +4,8 @@ import { Txt } from "@/components/atoms/Txt";
 import { colors, shadows } from "@/theme";
 import { useDesktop } from "@/hooks/useDesktop";
 import { BottomTabBarProps } from "expo-router/build/react-navigation/bottom-tabs";
-import { StyleSheet, View } from "react-native";
+import { slideTabs } from "@/utils/tabTransition";
+import { Platform, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 type Props = Pick<BottomTabBarProps, "state" | "descriptors" | "navigation">;
@@ -17,7 +18,10 @@ export function TabBar({ state, descriptors, navigation }: Props) {
     if (useDesktop()) return null;
 
     return (
-        <View style={[styles.wrapper, { bottom: Math.max(insets.bottom, 16) + 12 }]}>
+        <View
+            style={[styles.wrapper, { bottom: Math.max(insets.bottom, 16) + 12 }]}
+            {...(Platform.OS === "web" && { dataSet: { slides: "bar" } })}
+        >
             <View style={styles.pill} accessibilityRole="tablist">
                 {state.routes.map((route, index) => {
                     const { options } = descriptors[route.key];
@@ -32,7 +36,7 @@ export function TabBar({ state, descriptors, navigation }: Props) {
                         });
 
                         if (!isFocused && !event.defaultPrevented) {
-                            navigation.navigate(route.name);
+                            slideTabs(index > state.index ? "next" : "previous", () => navigation.navigate(route.name));
                         }
                     };
 

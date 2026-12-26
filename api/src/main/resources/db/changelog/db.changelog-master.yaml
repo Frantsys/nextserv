@@ -19,3 +19,5 @@ databaseChangeLog:
       file: db/changelog/migrations/009-account-access.sql
   - include:
       file: db/changelog/migrations/010-establishment-owner.sql
+  - include:
+      file: db/changelog/migrations/011-seed-dev-patos.sql

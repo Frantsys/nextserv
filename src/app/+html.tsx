@@ -36,6 +36,20 @@ const ENTER = `
 }
 `;
 
+// a troca de aba na web (utils/tabTransition): a tela desliza, a navegação fica parada
+const SLIDE = `
+@keyframes slide-out { to { opacity: 0; transform: translateX(calc(var(--slide) * -64px)); } }
+@keyframes slide-in { from { opacity: 0; transform: translateX(calc(var(--slide) * 64px)); } }
+[data-slide="next"] { --slide: 1; }
+[data-slide="previous"] { --slide: -1; }
+[data-slide] [data-slides="scene"] { view-transition-name: scene; }
+[data-slide] [data-slides="bar"] { view-transition-name: bar; }
+::view-transition-old(root), ::view-transition-old(bar) { display: none; }
+::view-transition-new(root), ::view-transition-new(bar) { animation: none; }
+::view-transition-old(scene) { animation: 160ms ease-in both slide-out; }
+::view-transition-new(scene) { animation: 360ms cubic-bezier(0.16, 1, 0.3, 1) 60ms both slide-in; }
+`;
+
 /** Página que envolve o app na web. */
 export default function Root({ children }: PropsWithChildren) {
     return (
@@ -47,7 +61,7 @@ export default function Root({ children }: PropsWithChildren) {
                 <meta name="description" content="Encontre serviços perto de você e marque seu horário pelo NextServ." />
                 <meta name="theme-color" content="#2563EB" />
                 <ScrollViewStyleReset />
-                <style dangerouslySetInnerHTML={{ __html: NO_PAGE_SCROLL + FOCUS + SCROLLBAR + ENTER }} />
+                <style dangerouslySetInnerHTML={{ __html: NO_PAGE_SCROLL + FOCUS + SCROLLBAR + ENTER + SLIDE }} />
             </head>
             <body>{children}</body>
         </html>

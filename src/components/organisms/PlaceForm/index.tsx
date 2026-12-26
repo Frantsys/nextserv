@@ -128,7 +128,7 @@ export function PlaceForm({ initial, submitLabel, offlineMessage, onSubmit, onDi
                 </View>
                 <InputGroup label="Rua" icon={MapIcon} placeholder="Av. Afonso Pena" maxLength={150} value={form.street} onChangeText={(street) => set({ street }, "address.street")} error={errors["address.street"]} />
                 <InputGroup label="Bairro" icon={MapIcon} placeholder="Tirol" maxLength={100} value={form.district} onChangeText={(district) => set({ district }, "address.district")} error={errors["address.district"]} />
-                <InputGroup label="Cidade" icon={Building2} placeholder="Natal" maxLength={100} value={form.city} onChangeText={(city) => set({ city }, "address.city")} error={errors["address.city"]} />
+                <InputGroup label="Cidade" icon={Building2} placeholder="Patos" maxLength={100} value={form.city} onChangeText={(city) => set({ city }, "address.city")} error={errors["address.city"]} />
                 {form.position && !picking && (
                     // só mostra: arrastar aqui atrapalharia a rolagem da página
                     <View style={styles.preview}>

@@ -1,5 +1,6 @@
 import type { Coords } from "@/hooks/useLocation";
 import type { Place } from "@/types";
+import { DEFAULT_CITY } from "@/utils/city";
 
 /** `key` identifica a linha na tela; o serviço novo ainda não tem `id`. */
 export type ServiceForm = { key: string; id: string | null; name: string; price: string; duration: string };
@@ -37,7 +38,7 @@ export const newService = (): ServiceForm => ({ key: `novo-${++lastKey}`, id: nu
 export const newPeriod = (): PeriodForm => ({ opens: "08:00", closes: "18:00" });
 
 export const emptyPlace = (): PlaceFormValues => ({
-    displayName: "", category: "", zipCode: "", street: "", number: "", district: "", city: "", position: null,
+    displayName: "", category: "", zipCode: "", street: "", number: "", district: "", city: DEFAULT_CITY.name, position: null,
     services: [newService()],
     days: Array.from({ length: DAYS }, (_, day) => (day < WORKDAYS ? [newPeriod()] : [])),
 });

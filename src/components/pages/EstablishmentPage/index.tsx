@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Platform, StyleSheet, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import Head from "expo-router/head";
@@ -11,9 +12,9 @@ import { EstablishmentInfo, EstablishmentInfoSkeleton } from "@/components/organ
 import { pinOf } from "@/components/organisms/Map/shared";
 import { MapLayout } from "@/components/templates/MapLayout";
 import { useDesktop } from "@/hooks/useDesktop";
-import { useLocation } from "@/hooks/useLocation";
+import { Coords, useLocation } from "@/hooks/useLocation";
 import { ReturnParams } from "@/services/auth";
-import { useEstablishment } from "@/services/establishments";
+import { useEstablishment, useEstablishments } from "@/services/establishments";
 import { useFavoriteIds } from "@/services/favorites";
 
 export function EstablishmentPage() {
@@ -28,6 +29,21 @@ export function EstablishmentPage() {
     const item = notFound ? undefined : data;
     const service = item?.services.find((s) => s.id === serviceId);
 
+    // os vizinhos do último local aberto: continuam no mapa enquanto o próximo carrega
+    const [center, setCenter] = useState<Coords | null>(null);
+    if (item && (item.latitude !== center?.lat || item.longitude !== center.lng)) setCenter({ lat: item.latitude, lng: item.longitude });
+    const nearby = useEstablishments({ coords: center }, center !== null);
+    const pins = (nearby.items ?? []).map((other) => pinOf(other, other.id === id));
+    if (item && !pins.some((pin) => pin.selected)) pins.push(pinOf(item, true));
+    const focus = notFound ? undefined : pins.find((pin) => pin.selected);
+    const [frames, setFrames] = useState(0);
+
+    // na mesma tela, para o mapa ir de um local ao outro sem recomeçar
+    function select(next: string) {
+        setFrames((count) => count + 1);
+        if (next !== id) router.setParams({ id: next, service: undefined, day: undefined, time: undefined });
+    }
+
     const goHome = () => router.dismissTo("/(tabs)/home");
     const back = () => (router.canGoBack() ? router.back() : goHome());
     const closeBooking = () =>
@@ -38,7 +54,12 @@ export function EstablishmentPage() {
             {Platform.OS === "web" && item && <Head><title>{`${item.displayName} · NextServ`}</title></Head>}
             {desktop && <AppHeader />}
             <MapLayout
-                pins={item ? [pinOf(item, true)] : []}
+                pins={pins}
+                around={focus}
+                // espera os vizinhos, para o mapa se mover uma vez só
+                fit={!!focus && (nearby.items !== undefined || nearby.error !== undefined)}
+                frameKey={frames}
+                onPinPress={select}
                 you={coords}
                 mapHeight={320}
                 controls={

@@ -3,11 +3,12 @@ import { IconButton } from "@/components/atoms/IconButton";
 import { Map } from "@/components/organisms/Map";
 import { CREDITS_HEIGHT, MapProps } from "@/components/organisms/Map/shared";
 import { colors, shadows } from "@/theme";
-import { pageEnter } from "@/utils/motion";
+import { duration, easeOut, pageEnter } from "@/utils/motion";
 import { useDesktop } from "@/hooks/useDesktop";
 import { Maximize2, Minimize2 } from "@/icons";
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { Platform, ScrollView, StyleSheet, View, useWindowDimensions } from "react-native";
+import Animated, { useReducedMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const MARGIN = 72;
@@ -15,9 +16,9 @@ const GAP = 24;
 const PANEL = 526;
 const CONTROLS_HEIGHT = 48;
 const MAX_MAP_SHARE = 0.4; // parte da altura da tela
-const SHEET_OVERLAP = 24; // a folha cobre o mapa até onde vai a curva do canto
+const SHEET_SHADOW = 24; // a folha recolhida desce um pouco mais, para levar a sombra junto
 
-type MapLayoutProps = Omit<MapProps, "cover"> & {
+type MapLayoutProps = Omit<MapProps, "cover" | "keepView"> & {
     /** Altura do mapa acima da folha, no mobile. Em tela baixa, encolhe. */
     mapHeight: number
     /** Controles sobre o mapa no mobile; no desktop ficam no topo do painel. */
@@ -36,6 +37,14 @@ export function MapLayout({ mapHeight, controls, mapAction, children, aside, has
     const insets = useSafeAreaInsets();
     const { width, height } = useWindowDimensions();
     const [expanded, setExpanded] = useState(false);
+    const sheet = useRef<View>(null);
+    const reduced = useReducedMotion();
+    const enter = hasTabBar ? {} : pageEnter("rise"); // entre as abas, a tela toda desliza (utils/tabTransition)
+
+    // fora da tela, a lista não recebe o Tab nem é lida. No aparelho, valem as props da folha
+    useEffect(() => {
+        if (Platform.OS === "web" && sheet.current) (sheet.current as unknown as HTMLElement).inert = expanded;
+    }, [expanded, desktop, aside]);
 
     if (desktop) {
         const panels = aside ? 2 : 1;
@@ -43,11 +52,11 @@ export function MapLayout({ mapHeight, controls, mapAction, children, aside, has
         const left = MARGIN + panels * panel + (panels - 1) * GAP;
         return (
             <View style={styles.screen} role="main">
-                <Map {...map} cover={{ top: 0, right: 0, bottom: 0, left }} />
+                <Map {...map} keepView cover={{ top: 0, right: 0, bottom: 0, left }} />
                 {mapAction && <Appear style={[styles.mapAction, { top: GAP, left }]}>{mapAction}</Appear>}
                 <View style={styles.panels}>
                     {/* com o segundo painel, só ele se move: este já estava na tela */}
-                    <View style={styles.panel} {...(!aside && pageEnter("rise"))}>
+                    <View style={styles.panel} {...(!aside && enter)}>
                         <ScrollView style={styles.scroll} contentContainerStyle={styles.panelContent} keyboardShouldPersistTaps="handled">
                             {controls}
                             {children}
@@ -64,32 +73,48 @@ export function MapLayout({ mapHeight, controls, mapAction, children, aside, has
     // a folga mínima é da barra de status, que a web não tem
     const controlsTop = (Platform.OS === "web" ? insets.top : Math.max(insets.top, 47)) + 12;
     const mapTop = controls ? controlsTop + CONTROLS_HEIGHT : insets.top;
-    const mapBottom = !expanded ? SHEET_OVERLAP : hasTabBar ? insets.bottom + 112 : insets.bottom;
+    const sheetTop = Math.min(mapHeight, height * MAX_MAP_SHARE);
+    const expandedBottom = hasTabBar ? insets.bottom + 112 : insets.bottom;
+    const mapBottom = expanded ? expandedBottom : height - sheetTop;
+    const slide = {
+        transitionProperty: "transform",
+        transitionDuration: reduced ? 0 : duration.draw,
+        transitionTimingFunction: easeOut,
+    } as const;
 
     return (
         <View style={styles.screen} role="main">
-            <View style={expanded ? styles.fill : { height: Math.min(mapHeight, height * MAX_MAP_SHARE) + SHEET_OVERLAP }}>
-                <Map {...map} cover={{ top: mapTop, right: 0, bottom: mapBottom, left: 0 }} />
-                <View style={[styles.expand, { bottom: mapBottom + CREDITS_HEIGHT }]}>
-                    <IconButton
-                        variant="floating"
-                        icon={expanded ? Minimize2 : Maximize2}
-                        label={expanded ? "Ver a lista" : "Ampliar o mapa"}
-                        onPress={() => setExpanded(!expanded)}
-                    />
-                </View>
-            </View>
+            {/* sempre do tamanho da tela: ampliar só recolhe a folha, sem redimensionar o mapa a cada quadro */}
+            <Map {...map} keepView cover={{ top: mapTop, right: 0, bottom: mapBottom, left: 0 }} />
+            <Animated.View style={[styles.expand, slide, { bottom: expandedBottom + CREDITS_HEIGHT, transform: [{ translateY: expandedBottom - mapBottom }] }]}>
+                <IconButton
+                    variant="floating"
+                    icon={expanded ? Minimize2 : Maximize2}
+                    label={expanded ? "Ver a lista" : "Ampliar o mapa"}
+                    onPress={() => setExpanded(!expanded)}
+                />
+            </Animated.View>
             {controls && <View style={[styles.controls, { top: controlsTop }]}>{controls}</View>}
             {mapAction && <Appear style={[styles.mapAction, { top: mapTop + 12, left: 0 }]}>{mapAction}</Appear>}
-            {/* escondida, e não removida, para a lista voltar no mesmo ponto */}
-            <View style={[styles.sheet, expanded && styles.hidden]} {...pageEnter("rise")}>
-                <ScrollView
-                    contentContainerStyle={[styles.sheetContent, { paddingBottom: hasTabBar ? insets.bottom + 120 : insets.bottom + 24 }]}
-                    keyboardShouldPersistTaps="handled"
+            {/* recolhida, e não removida, para a lista voltar no mesmo ponto */}
+            <Animated.View
+                style={[styles.sheetSlot, slide, { top: sheetTop, transform: [{ translateY: expanded ? height - sheetTop + SHEET_SHADOW : 0 }] }]}
+            >
+                <View
+                    ref={sheet}
+                    style={styles.sheet}
+                    accessibilityElementsHidden={expanded}
+                    importantForAccessibility={expanded ? "no-hide-descendants" : "auto"}
+                    {...enter}
                 >
-                    {children}
-                </ScrollView>
-            </View>
+                    <ScrollView
+                        contentContainerStyle={[styles.sheetContent, { paddingBottom: hasTabBar ? insets.bottom + 120 : insets.bottom + 24 }]}
+                        keyboardShouldPersistTaps="handled"
+                    >
+                        {children}
+                    </ScrollView>
+                </View>
+            </Animated.View>
         </View>
     );
 }
@@ -97,6 +122,7 @@ export function MapLayout({ mapHeight, controls, mapAction, children, aside, has
 const styles = StyleSheet.create({
     screen: {
         flex: 1,
+        overflow: "hidden",
         backgroundColor: colors.background["DEFAULT"],
     },
     panels: {
@@ -121,9 +147,6 @@ const styles = StyleSheet.create({
     fill: {
         flex: 1,
     },
-    hidden: {
-        display: "none",
-    },
     expand: {
         position: "absolute",
         right: 24,
@@ -146,9 +169,14 @@ const styles = StyleSheet.create({
         left: 24,
         right: 24,
     },
+    sheetSlot: {
+        position: "absolute",
+        left: 0,
+        right: 0,
+        bottom: 0,
+    },
     sheet: {
         flex: 1,
-        marginTop: -SHEET_OVERLAP,
         borderTopLeftRadius: 24,
         borderTopRightRadius: 24,
         backgroundColor: colors.white["DEFAULT"],

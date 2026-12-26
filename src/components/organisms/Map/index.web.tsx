@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Pin, YouAreHere } from "@/components/atoms/Pin";
 import { Txt } from "@/components/atoms/Txt";
 import { useDesktop } from "@/hooks/useDesktop";
-import { BRAZIL, BRAZIL_FRAME, MAP_STYLE, MapProps, frameOf, framePadding, visibleArea } from "./shared";
+import { CITY, CITY_FRAME, MAP_STYLE, MapProps, focusOf, frameOf, framePadding, lastView, visibleArea } from "./shared";
 
 type Gl = typeof import("maplibre-gl");
 
@@ -19,7 +19,7 @@ const LOCALE = {
 
 const sizeOf = (map: GlMap) => ({ width: map.getContainer().clientWidth, height: map.getContainer().clientHeight });
 
-export function Map({ pins, you, around, cover, interactive = true, fit = true, frameKey, onPinPress, onMove }: MapProps) {
+export function Map({ pins, you, around, cover, interactive = true, fit = true, frameKey, keepView = false, onPinPress, onMove }: MapProps) {
     const desktop = useDesktop();
     const container = useRef<HTMLDivElement>(null);
     const [ready, setReady] = useState<{ gl: Gl; map: GlMap } | null>(null);
@@ -37,10 +37,11 @@ export function Map({ pins, you, around, cover, interactive = true, fit = true, 
             if (closed || !container.current) return;
             // o npm copia o worker para public/ ao instalar (postinstall); a versão evita um antigo no cache
             gl.setWorkerUrl(new URL(`/maplibre/maplibre-gl-worker.js?v=${gl.getVersion()}`, window.location.href).href);
+            const view = keepView ? lastView.current : null;
             map = new gl.Map({
                 container: container.current,
                 style: MAP_STYLE,
-                bounds: BRAZIL,
+                ...(view ?? { bounds: CITY }),
                 locale: LOCALE,
                 attributionControl: false,
                 interactive,
@@ -51,7 +52,10 @@ export function Map({ pins, you, around, cover, interactive = true, fit = true, 
             });
             map.touchZoomRotate.disableRotation();
             map.keyboard.disableRotation();
-            framed.current = false;
+            framed.current = view !== null;
+            if (keepView) map.on("moveend", ({ target }) => {
+                lastView.current = { center: target.getCenter().toArray(), zoom: target.getZoom() };
+            });
             map.on("resize", ({ target }) => {
                 if (!late.current || sizeOf(target).width === 0) return;
                 late.current = false;
@@ -67,32 +71,39 @@ export function Map({ pins, you, around, cover, interactive = true, fit = true, 
             map?.remove();
             setReady(null);
         };
-        // `interactive` não muda com o mapa aberto
+        // `interactive` e `keepView` não mudam com o mapa aberto
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const { top, right, bottom, left } = cover;
     const beside = left > 0;
 
-    // os créditos são obrigatórios: ficam no canto que os painéis não cobrem
+    // a licença dos mapas exige os créditos: ficam atrás de um botão pequeno, no canto que os painéis não cobrem
     useEffect(() => {
         if (!ready) return;
         const { gl, map } = ready;
         const corner = beside ? "bottom-right" : "bottom-left";
-        const credits = new gl.AttributionControl({ compact: true });
+        const credits = new gl.AttributionControl({ compact: true, customAttribution: "Mapa" });
         map.addControl(credits, corner);
+        // ele nasce aberto; com um texto próprio, já nasce completo e não se abre de novo quando os créditos chegam
+        const details = map.getContainer().querySelector(".maplibregl-ctrl-attrib");
+        details?.classList.remove("maplibregl-compact-show");
+        details?.removeAttribute("open");
         // no celular, o zoom é com os dedos
         const zoom = desktop && interactive ? new gl.NavigationControl({ showCompass: false }) : null;
         if (zoom) map.addControl(zoom, beside ? corner : "top-right");
-        const element = map.getContainer().querySelector<HTMLElement>(`.maplibregl-ctrl-${corner}`);
-        if (element) element.style.bottom = `${bottom}px`;
         return () => [credits, zoom].forEach((control) => {
             // ao sair da tela, o mapa já foi removido com os controles
             if (control && map.hasControl(control)) map.removeControl(control);
         });
-    }, [ready, beside, bottom, desktop, interactive]);
+    }, [ready, beside, desktop, interactive]);
 
-    const frame = (around ? frameOf([around], null) : frameOf(pins, you)).join();
+    useEffect(() => {
+        const corner = ready?.map.getContainer().querySelector<HTMLElement>(`.maplibregl-ctrl-bottom-${beside ? "right" : "left"}`);
+        if (corner) corner.style.bottom = `${bottom}px`;
+    }, [ready, beside, bottom]);
+
+    const frame = (around ? focusOf(around, pins) : frameOf(pins, you)).join();
     useEffect(() => {
         if (!ready || !fit) return;
         const size = sizeOf(ready.map);
@@ -103,11 +114,11 @@ export function Map({ pins, you, around, cover, interactive = true, fit = true, 
         const [west, south, east, north] = frame.split(",").map(Number);
         ready.map.fitBounds([west, south, east, north], {
             padding: framePadding({ top, right, bottom, left }, size),
-            duration: framed.current ? 500 : 0,
+            duration: framed.current ? 600 : 0,
         });
         onMove?.(null);
-        // do Brasil inteiro até a cidade vai direto: a animação baixaria mapa à toa
-        framed.current = frame !== BRAZIL_FRAME;
+        // da cidade padrão até os pinos vai direto: pode ser longe, e a animação baixaria mapa à toa
+        framed.current = frame !== CITY_FRAME;
         // top e bottom ficam fora: ampliar o mapa não deve mudar o que a pessoa está vendo
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [ready, fit, frame, frameKey, left, shown, onMove]);

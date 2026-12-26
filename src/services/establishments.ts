@@ -3,6 +3,7 @@ import { request, requestPage } from "@/services/api";
 import { Coords } from "@/hooks/useLocation";
 import { useToken } from "@/services/session";
 import { EstablishmentSearchResultDto } from "@/types";
+import { DEFAULT_CITY } from "@/utils/city";
 import { useQuery } from "@/hooks/useQuery";
 
 const PAGE_SIZE = 20;
@@ -12,7 +13,7 @@ export type Bbox = [number, number, number, number];
 
 type Search = {
     query?: string
-    /** null busca sem distância, em ordem alfabética. */
+    /** null lista a partir do centro da cidade padrão, sem mostrar distância. */
     coords: Coords | null
     /** Só para quem entrou. */
     favorites?: boolean
@@ -20,10 +21,15 @@ type Search = {
     area?: Bbox | null
 }
 
+/** A distância até o centro da cidade não é a distância até a pessoa. */
+const withoutDistance = (item: EstablishmentSearchResultDto): EstablishmentSearchResultDto =>
+    ({ ...item, proximity_meters: null, tags: item.tags.filter((tag) => tag !== "closer") });
+
 /** Busca paginada. Com `ready` falso, espera (a localização, por exemplo). */
 export function useEstablishments({ query = "", coords, favorites = false, area = null }: Search, ready = true) {
     // só na key: a lista atual fica na tela enquanto a nova posição refaz a busca
-    const position = coords && `${coords.lat} ${coords.lng}`;
+    const { lat, lng } = coords ?? DEFAULT_CITY;
+    const position = `${lat} ${lng} ${coords !== null}`;
     // na key: se a sessão termina, a API recusa a busca e é preciso refazê-la sem o token
     const token = useToken();
     const scope = JSON.stringify([favorites && token, area]);
@@ -35,9 +41,10 @@ export function useEstablishments({ query = "", coords, favorites = false, area 
     const { data, loading, error, ...rest } = useQuery(ready ? `${listing} ${pages} ${position} ${token}` : null, async () => {
         const results = await Promise.all(Array.from({ length: pages }, (_, page) =>
             requestPage<EstablishmentSearchResultDto>("/establishments", {
-                query: query || undefined, ...coords, favorites: favorites || undefined, bbox: area?.join(), page, size: PAGE_SIZE,
+                query: query || undefined, lat, lng, favorites: favorites || undefined, bbox: area?.join(), page, size: PAGE_SIZE,
             })));
-        return { query, items: results.flatMap(({ items }) => items), total: results[0].total };
+        const items = results.flatMap((page) => page.items);
+        return { query, items: coords ? items : items.map(withoutDistance), total: results[0].total };
     }, ready ? scope : null);
 
     const outdated = data !== undefined && data.query !== query;

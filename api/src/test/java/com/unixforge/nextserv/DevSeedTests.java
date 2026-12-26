@@ -28,12 +28,12 @@ class DevSeedTests {
     @Test
     void devProfileLoadsTheFourEstablishmentsOfTheApp() {
         assertThat(jdbc.queryForList("""
-                SELECT e.slug || ' ' || s.duration_minutes || ' '
-                       || round(earth_distance(ll_to_earth(latitude, longitude), ll_to_earth(-5.7890, -35.2080)))
+                SELECT e.city || ' ' || e.slug || ' ' || s.duration_minutes || ' '
+                       || round(earth_distance(ll_to_earth(latitude, longitude), ll_to_earth(-7.0244, -37.2800)))
                 FROM establishments e JOIN services s ON s.establishment_id = e.id
                 ORDER BY e.id
                 """, String.class))
-                .containsExactly("barbearia 40 14", "clinica 60 100", "salao 60 350", "pet-shop 90 1200");
+                .containsExactly("Patos barbearia 40 14", "Patos clinica 60 100", "Patos salao 60 350", "Patos pet-shop 90 1200");
     }
 
     @Test

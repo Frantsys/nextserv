@@ -1,6 +1,7 @@
 import { Bbox } from "@/services/establishments";
 import { Coords } from "@/hooks/useLocation";
 import { EstablishmentSearchResultDto } from "@/types";
+import { DEFAULT_CITY } from "@/utils/city";
 
 export type MapPin = Coords & { id: string; name: string; selected?: boolean };
 
@@ -13,7 +14,7 @@ export type Cover = { top: number; right: number; bottom: number; left: number }
 export type MapProps = {
     pins: MapPin[]
     you: Coords | null
-    /** Enquadra só este ponto, sem desenhá-lo. */
+    /** Centraliza este ponto, sem desenhá-lo, deixando à vista os pinos mais próximos dele. */
     around?: Coords | null
     cover: Cover
     /** Falso só mostra o mapa, sem mover nem aproximar. */
@@ -22,6 +23,8 @@ export type MapProps = {
     fit?: boolean
     /** Mudar o valor enquadra de novo. */
     frameKey?: string | number
+    /** Começa de onde o último mapa com esta opção parou, para a troca de tela parecer um mapa só. */
+    keepView?: boolean
     onPinPress?: (id: string) => void
     /** A pessoa moveu o mapa: recebe a área que os painéis não cobrem. Null quando o mapa se enquadra de novo. */
     onMove?: (area: Bbox | null) => void
@@ -30,12 +33,12 @@ export type MapProps = {
 // Sem chave e com uso comercial liberado. Os créditos do mapa são obrigatórios
 export const MAP_STYLE = process.env.EXPO_PUBLIC_MAP_STYLE_URL || "https://tiles.openfreemap.org/styles/positron";
 
-export const BRAZIL: Bbox = [-74, -34, -34, 6];
-
 const NEAR_DEGREES = 0.3; // cerca de 30 km
 const MIN_SPAN_DEGREES = 0.006; // cerca de 600 m: um pino sozinho não aproxima até o chão
 /** Faixa dos créditos, no pé do mapa. */
 export const CREDITS_HEIGHT = 40;
+const FOCUS_NEIGHBORS = 3;
+const MAX_FOCUS_DEGREES = 0.012; // cerca de 1,3 km para cada lado
 // O pino fica acima do ponto que marca
 const MARGIN: Cover = { top: 40, right: 28, bottom: CREDITS_HEIGHT, left: 28 };
 const MIN_FREE = 40;
@@ -46,13 +49,36 @@ function range(values: number[]) {
     return [min - extra, max + extra];
 }
 
-export const BRAZIL_FRAME = BRAZIL.join();
+const CITY_DEGREES = 0.02; // cerca de 2 km para cada lado
+export const CITY: Bbox = [
+    DEFAULT_CITY.lng - CITY_DEGREES, DEFAULT_CITY.lat - CITY_DEGREES,
+    DEFAULT_CITY.lng + CITY_DEGREES, DEFAULT_CITY.lat + CITY_DEGREES,
+];
+export const CITY_FRAME = CITY.join();
 
-/** O que o mapa deve mostrar: os pinos e, se estiver perto deles, a pessoa. */
+/** Onde o último mapa com `keepView` parou. */
+export const lastView: { current: { center: [number, number]; zoom: number } | null } = { current: null };
+
+const isNear = (a: Coords, b: Coords) => Math.abs(a.lat - b.lat) < NEAR_DEGREES && Math.abs(a.lng - b.lng) < NEAR_DEGREES;
+
+/** O ponto no centro, com os vizinhos mais próximos à vista. Os distantes não afastam o mapa. */
+export function focusOf(point: Coords, pins: Coords[]): Bbox {
+    const distances = pins
+        .map((pin) => Math.max(Math.abs(pin.lat - point.lat), Math.abs(pin.lng - point.lng)))
+        .filter((distance) => distance <= MAX_FOCUS_DEGREES)
+        .sort((a, b) => a - b)
+        // o próprio ponto, se tiver pino, está entre eles, com distância zero
+        .slice(0, FOCUS_NEIGHBORS + 1);
+    const half = Math.max(MIN_SPAN_DEGREES / 2, ...distances);
+    return [point.lng - half, point.lat - half, point.lng + half, point.lat + half];
+}
+
+/** O que o mapa deve mostrar: os pinos e, se estiver perto deles, a pessoa. Sem ela, só os da cidade padrão, se houver. */
 export function frameOf(pins: Coords[], you: Coords | null): Bbox {
-    const near = you && pins.some((pin) => Math.abs(pin.lat - you.lat) < NEAR_DEGREES && Math.abs(pin.lng - you.lng) < NEAR_DEGREES);
-    const points = you && (near || pins.length === 0) ? [...pins, you] : pins;
-    if (points.length === 0) return BRAZIL;
+    const inCity = you ? [] : pins.filter((pin) => isNear(pin, DEFAULT_CITY));
+    const near = you && pins.some((pin) => isNear(pin, you));
+    const points = you && (near || pins.length === 0) ? [...pins, you] : inCity.length > 0 ? inCity : pins;
+    if (points.length === 0) return CITY;
     const [south, north] = range(points.map(({ lat }) => lat));
     const [west, east] = range(points.map(({ lng }) => lng));
     return [west, south, east, north];
@@ -85,4 +111,6 @@ export function visibleArea([west, south, east, north]: Bbox, cover: Cover, { wi
 }
 
 console.assert(frameOf([{ lat: -5, lng: -35 }], { lat: -23, lng: -46 }).join() === "-35.003,-5.003,-34.997,-4.997", "frameOf ignora a pessoa distante");
+console.assert(frameOf([{ lat: -7, lng: -37.3 }, { lat: -23, lng: -46 }], null).join() === "-37.303,-7.003,-37.297,-6.997", "frameOf sem a pessoa fica na cidade padrão");
+console.assert(focusOf({ lat: 0, lng: 0 }, [{ lat: 0, lng: 0 }, { lat: 0.01, lng: 0 }, { lat: 5, lng: 0 }]).join() === "-0.01,-0.01,0.01,0.01", "focusOf ignora o vizinho distante");
 console.assert(visibleArea([0, 0, 10, 10], { left: 50, right: 0, top: 0, bottom: 20 }, { width: 100, height: 100 }).join() === "5,2,10,10", "visibleArea");

@@ -5,6 +5,7 @@ import { Touch } from "@/components/atoms/Touch";
 import { Txt } from "@/components/atoms/Txt";
 import { useSignedIn } from "@/services/session";
 import { colors } from "@/theme";
+import { slideTabs } from "@/utils/tabTransition";
 import { usePathname, useRouter } from "expo-router";
 import { CalendarDays, House, Search } from "@/icons";
 import { StyleSheet, View } from "react-native";
@@ -47,14 +48,23 @@ export function AppHeader() {
     const signedIn = useSignedIn();
     const [, section, id] = usePathname().split("/");
 
+    const current = ITEMS.findIndex((item) => item.path === section);
+
+    function open(index: number) {
+        const go = () => router.navigate(ITEMS[index].href);
+        // fora das abas, quem anima é a entrada da tela
+        if (current === -1 || current === index) go();
+        else slideTabs(index > current ? "next" : "previous", go);
+    }
+
     return (
         <View style={styles.header} role="banner">
             <View style={styles.side}>
                 <Logo variant="header" />
             </View>
             <View style={styles.nav} role="navigation">
-                {ITEMS.map((item) => (
-                    <NavItem key={item.path} item={item} active={item.path === section} onPress={() => router.navigate(item.href)} />
+                {ITEMS.map((item, index) => (
+                    <NavItem key={item.path} item={item} active={item.path === section} onPress={() => open(index)} />
                 ))}
             </View>
             <View style={[styles.side, styles.right]}>

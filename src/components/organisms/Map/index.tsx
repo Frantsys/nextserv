@@ -3,18 +3,19 @@ import { useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Pin } from "@/components/atoms/Pin";
 import { colors } from "@/theme";
-import { BRAZIL, BRAZIL_FRAME, MAP_STYLE, MapProps, frameOf, framePadding, visibleArea } from "./shared";
+import { CITY, CITY_FRAME, MAP_STYLE, MapProps, focusOf, frameOf, framePadding, lastView, visibleArea } from "./shared";
 
 const blue = colors.primary["DEFAULT"];
 
 /** Android e iOS. A versão web fica em index.web.tsx. */
-export function Map({ pins, you, around, cover, interactive = true, fit = true, frameKey, onPinPress, onMove }: MapProps) {
+export function Map({ pins, you, around, cover, interactive = true, fit = true, frameKey, keepView = false, onPinPress, onMove }: MapProps) {
     const camera = useRef<CameraRef>(null);
     const [size, setSize] = useState<{ width: number; height: number } | null>(null);
     const [ready, setReady] = useState(false);
-    const framed = useRef(false);
+    const [view] = useState(() => (keepView ? lastView.current : null));
+    const framed = useRef(view !== null);
 
-    const frame = (around ? frameOf([around], null) : frameOf(pins, you)).join();
+    const frame = (around ? focusOf(around, pins) : frameOf(pins, you)).join();
     const { top, right, bottom, left } = cover;
     const measured = size !== null;
     useEffect(() => {
@@ -22,11 +23,11 @@ export function Map({ pins, you, around, cover, interactive = true, fit = true, 
         const [west, south, east, north] = frame.split(",").map(Number);
         camera.current?.fitBounds([west, south, east, north], {
             padding: framePadding({ top, right, bottom, left }, size),
-            duration: framed.current ? 500 : 0,
+            duration: framed.current ? 600 : 0,
         });
         onMove?.(null);
-        // do Brasil inteiro até a cidade vai direto: a animação baixaria mapa à toa
-        framed.current = frame !== BRAZIL_FRAME;
+        // da cidade padrão até os pinos vai direto: pode ser longe, e a animação baixaria mapa à toa
+        framed.current = frame !== CITY_FRAME;
         // o tamanho, top e bottom ficam fora: ampliar o mapa não deve mudar o que a pessoa está vendo
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [ready, measured, fit, frame, frameKey, left, onMove]);
@@ -48,10 +49,11 @@ export function Map({ pins, you, around, cover, interactive = true, fit = true, 
                 attributionPosition={left > 0 ? { bottom: bottom + 8, right: 8 } : { bottom: bottom + 8, left: 8 }}
                 onDidFinishLoadingMap={() => setReady(true)}
                 onRegionDidChange={({ nativeEvent }) => {
+                    if (keepView) lastView.current = { center: [nativeEvent.center[0], nativeEvent.center[1]], zoom: nativeEvent.zoom };
                     if (nativeEvent.userInteraction && size) onMove?.(visibleArea(nativeEvent.bounds, cover, size));
                 }}
             >
-                <Camera ref={camera} initialViewState={{ bounds: BRAZIL }} />
+                <Camera ref={camera} initialViewState={view ?? { bounds: CITY }} />
                 {/* desenhado no mapa, e não um Marker, que no Android tomaria o toque dos pinos embaixo dele */}
                 {you && (
                     <GeoJSONSource id="you" data={{ type: "Point", coordinates: [you.lng, you.lat] }}>
