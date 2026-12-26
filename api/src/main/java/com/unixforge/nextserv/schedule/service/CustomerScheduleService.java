@@ -1,5 +1,6 @@
 package com.unixforge.nextserv.schedule.service;
 
+import java.util.function.Function;
 import com.unixforge.nextserv.establishment.EstablishmentCatalog;
 import com.unixforge.nextserv.schedule.dto.CustomerScheduleResponse;
 import com.unixforge.nextserv.schedule.model.Schedule;
@@ -36,13 +37,13 @@ public class CustomerScheduleService {
 
         List<Schedule> schedules =
                 repository.findActiveOfEstablishment(establishmentId, LocalDate.now(clock).atStartOfDay());
-        Map<UUID, String> names = accounts
+        Map<UUID, AccountContact> customers = accounts
                 .findContacts(schedules.stream().map(Schedule::getAccountId).collect(Collectors.toSet())).stream()
-                .collect(Collectors.toMap(AccountContact::id, AccountContact::name));
+                .collect(Collectors.toMap(AccountContact::id, Function.identity()));
         LocalDateTime now = LocalDateTime.now(clock);
 
         return schedules.stream()
-                .map(schedule -> CustomerScheduleResponse.of(schedule, names.get(schedule.getAccountId()), now))
+                .map(schedule -> CustomerScheduleResponse.of(schedule, customers.get(schedule.getAccountId()), now))
                 .toList();
     }
 
@@ -51,7 +52,7 @@ public class CustomerScheduleService {
         requireOwner(ownerId, establishmentId);
 
         if (repository.cancelByOwner(id, establishmentId, reason, clock.instant(), LocalDateTime.now(clock)) == 1) {
-            mailer.sendCanceledByOwner(id);
+            mailer.sendCanceledByOwner(List.of(id));
             return;
         }
 

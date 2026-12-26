@@ -28,6 +28,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 class AuthRateLimiter implements HandlerInterceptor, WebMvcConfigurer {
 
+    private static final String ME = "/v1/api/auth/me";
     static final int MAX_ATTEMPTS = 10;
     static final int MAX_IPS = 10_000;
     private static final Duration WINDOW = Duration.ofMinutes(1);
@@ -45,11 +46,17 @@ class AuthRateLimiter implements HandlerInterceptor, WebMvcConfigurer {
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(this).addPathPatterns("/v1/api/auth/register", "/v1/api/auth/login",
-                "/v1/api/auth/password/forgot", "/v1/api/auth/password/reset", "/v1/api/auth/google/token");
+                "/v1/api/auth/password/forgot", "/v1/api/auth/password/reset", "/v1/api/auth/google/token",
+                ME);
     }
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        // Em /me, só a exclusão confere a senha
+        if (ME.equals(request.getRequestURI()) && !"DELETE".equals(request.getMethod())) {
+            return true;
+        }
+
         Duration wait = tryAcquire(request.getRemoteAddr());
 
         if (wait.isPositive()) {

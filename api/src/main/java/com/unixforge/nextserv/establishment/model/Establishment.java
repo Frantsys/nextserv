@@ -29,6 +29,9 @@ public class Establishment {
 
     private Instant createdAt;
 
+    /** Preenchido quando o dono excluiu a conta. */
+    private Instant removedAt;
+
     private String slug;
 
     private String displayName;

@@ -1,4 +1,5 @@
 // um a um: importar do pacote inteiro põe todos os ícones dele no app (cerca de 2 MB de JS)
+export { default as Bell } from "lucide-react-native/icons/bell";
 export { default as Building2 } from "lucide-react-native/icons/building-complex";
 export { default as CalendarDays } from "lucide-react-native/icons/calendar-days";
 export { default as CalendarX } from "lucide-react-native/icons/calendar-x";
@@ -14,6 +15,7 @@ export { default as GraduationCap } from "lucide-react-native/icons/graduation-c
 export { default as Hash } from "lucide-react-native/icons/hash";
 export { default as Heart } from "lucide-react-native/icons/heart";
 export { default as HeartPulse } from "lucide-react-native/icons/heart-pulse";
+export { default as History } from "lucide-react-native/icons/rotate-ccw-clock";
 export { default as House } from "lucide-react-native/icons/house";
 export { default as Info } from "lucide-react-native/icons/info";
 export { default as KeyRound } from "lucide-react-native/icons/key-round";
@@ -33,11 +35,13 @@ export { default as Scissors } from "lucide-react-native/icons/scissors";
 export { default as Search } from "lucide-react-native/icons/search";
 export { default as SearchX } from "lucide-react-native/icons/search-x";
 export { default as SlidersHorizontal } from "lucide-react-native/icons/sliders-horizontal";
+export { default as ShieldCheck } from "lucide-react-native/icons/shield-check";
 export { default as Sparkles } from "lucide-react-native/icons/sparkles";
 export { default as Star } from "lucide-react-native/icons/star";
 export { default as Store } from "lucide-react-native/icons/store";
 export { default as Tag } from "lucide-react-native/icons/tag";
 export { default as UserRound } from "lucide-react-native/icons/user-round";
+export { default as UsersRound } from "lucide-react-native/icons/users-round";
 export { default as WifiOff } from "lucide-react-native/icons/wifi-off";
 export { default as Wrench } from "lucide-react-native/icons/wrench";
 export { default as X } from "lucide-react-native/icons/x";

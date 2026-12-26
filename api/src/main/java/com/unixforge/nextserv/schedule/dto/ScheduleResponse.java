@@ -24,7 +24,8 @@ public record ScheduleResponse(
         Integer stars,
         String comment,
         @JsonProperty("canceled_by") String canceledBy,
-        @JsonProperty("cancel_reason") String cancelReason
+        @JsonProperty("cancel_reason") String cancelReason,
+        @JsonProperty("person_name") String personName
 ) {
 
     public record ServiceResponse(
@@ -54,7 +55,8 @@ public record ScheduleResponse(
                 schedule.getStars(),
                 schedule.getComment(),
                 schedule.getCanceledBy(),
-                schedule.getCancelReason());
+                schedule.getCancelReason(),
+                schedule.getPersonName());
     }
 
 }

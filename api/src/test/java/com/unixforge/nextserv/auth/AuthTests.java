@@ -44,7 +44,8 @@ class AuthTests extends IntegrationTest {
     @Test
     void registerNormalizesAndNeverReturnsThePassword(CapturedOutput output) throws Exception {
         register("  \u00a0Ana Lima\ufeff ", " Ana@X.com ", " segredo ").andExpect(status().isCreated())
-                .andExpect(jsonPath("$", aMapWithSize(3)))
+                .andExpect(jsonPath("$", aMapWithSize(7)))
+                .andExpect(jsonPath("$.has_password").value(true))
                 .andExpect(jsonPath("$.id").isString())
                 .andExpect(jsonPath("$.username").value("Ana Lima"))
                 .andExpect(jsonPath("$.email").value("ana@x.com"));
@@ -133,7 +134,8 @@ class AuthTests extends IntegrationTest {
         assertThat(Duration.between(jwt.getIssuedAt(), jwt.getExpiresAt())).isEqualTo(Duration.ofHours(24));
 
         mvc.perform(get("/v1/api/auth/me").header("Authorization", "Bearer " + token)).andExpect(status().isOk())
-                .andExpect(jsonPath("$", aMapWithSize(3)))
+                .andExpect(jsonPath("$", aMapWithSize(7)))
+                .andExpect(jsonPath("$.has_password").value(true))
                 .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.username").value("Ana"))
                 .andExpect(jsonPath("$.email").value("ana@x.com"));

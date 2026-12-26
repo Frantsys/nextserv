@@ -12,7 +12,7 @@ const white = colors.white["DEFAULT"];
 
 /** O próximo horário marcado, em destaque no Início. */
 export function NextAppointment({ schedule, onOpen }: { schedule: Schedule; onOpen: () => void }) {
-    const { service, establishment, day } = schedule;
+    const { service, establishment, day, person_name } = schedule;
     // o agendamento não traz o endereço
     const { data: place } = useEstablishment(establishment.id);
 
@@ -21,6 +21,7 @@ export function NextAppointment({ schedule, onOpen }: { schedule: Schedule; onOp
             <View>
                 <Txt variant="label" color={white}>Seu próximo horário</Txt>
                 <Txt variant="h2" level={2} color={white}>{service.name}</Txt>
+                {person_name && <Txt color={white}>Para {person_name}</Txt>}
             </View>
             <View style={styles.lines}>
                 <View style={styles.line}>

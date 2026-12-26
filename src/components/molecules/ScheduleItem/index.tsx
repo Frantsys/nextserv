@@ -2,7 +2,7 @@ import { Button } from "@/components/atoms/Button";
 import { Skeleton } from "@/components/atoms/Skeleton";
 import { Touch } from "@/components/atoms/Touch";
 import { Txt } from "@/components/atoms/Txt";
-import { formatTimeRange } from "@/utils/format";
+import { formatDate, formatTimeRange } from "@/utils/format";
 import { colors } from "@/theme";
 import { Schedule } from "@/types";
 import { CalendarX, CircleCheck, Clock, MapPin, Star } from "@/icons";
@@ -11,22 +11,26 @@ import { StyleSheet, View } from "react-native";
 type ScheduleItemProps = {
     schedule: Schedule
     onOpen: () => void
-    onMove: () => void
-    onCancel: () => void
+    /** Fora da Agenda, onde o dia não está no título. */
+    showDay?: boolean
+    onMove?: () => void
+    onCancel?: () => void
+    onAgain?: () => void
     onRate: () => void
 }
 
-export function ScheduleItem({ schedule, onOpen, onMove, onCancel, onRate }: ScheduleItemProps) {
-    const { service, establishment, cancelable, stars, state, cancel_reason } = schedule;
+export function ScheduleItem({ schedule, showDay = false, onOpen, onMove, onCancel, onAgain, onRate }: ScheduleItemProps) {
+    const { service, establishment, cancelable, stars, state, canceled_by, cancel_reason, person_name } = schedule;
+    const when = `${showDay ? `${formatDate(schedule.day)}, ` : ""}${formatTimeRange(schedule)}`;
     const done = schedule.state === "done";
     const status = state === "canceled"
-        ? { label: "Cancelado pelo local", icon: CalendarX, bar: colors.destructive["DEFAULT"], text: colors.destructive["DEFAULT"] }
+        ? { label: canceled_by === "customer" ? "Cancelado por você" : "Cancelado pelo local", icon: CalendarX, bar: colors.destructive["DEFAULT"], text: colors.destructive["DEFAULT"] }
         : done
         ? { label: "Concluído", icon: CircleCheck, bar: colors.secondary["DEFAULT"], text: colors.secondary_text["DEFAULT"] }
         : { label: cancelable ? "Agendado" : "Em andamento", icon: Clock, bar: colors.primary["DEFAULT"], text: colors.primary["DEFAULT"] };
     const StatusIcon = status.icon;
     // em andamento não dá para cancelar nem avaliar
-    const hasAction = cancelable || done;
+    const hasAction = cancelable || done || !!onAgain;
 
     return (
         <View style={styles.card}>
@@ -34,11 +38,11 @@ export function ScheduleItem({ schedule, onOpen, onMove, onCancel, onRate }: Sch
             <Touch
                 onPress={onOpen}
                 accessibilityRole="button"
-                accessibilityLabel={`${service.name} em ${establishment.displayName}, ${formatTimeRange(schedule)}, ${status.label}`}
+                accessibilityLabel={`${service.name} em ${establishment.displayName}${person_name ? `, para ${person_name}` : ""}, ${when}, ${status.label}`}
                 style={({ hovered, pressed }) => [styles.main, !hasAction && styles.mainPlain, hovered && styles.hovered, pressed && styles.pressed]}
             >
                 <View style={styles.row}>
-                    <Txt variant="label">{formatTimeRange(schedule)}</Txt>
+                    <Txt variant="label">{when}</Txt>
                     <View style={styles.inline}>
                         <StatusIcon size={16} color={status.text} />
                         <Txt variant="label" color={status.text}>{status.label}</Txt>
@@ -51,11 +55,21 @@ export function ScheduleItem({ schedule, onOpen, onMove, onCancel, onRate }: Sch
                         {establishment.displayName}
                     </Txt>
                 </View>
+                {person_name && <Txt variant="bodySm">Para {person_name}</Txt>}
                 {cancel_reason && <Txt variant="bodySm">Motivo: {cancel_reason}</Txt>}
             </Touch>
             {hasAction && (
                 <View style={styles.actions}>
-                    {cancelable && (
+                    {onAgain && (
+                        <Button
+                            variant="text"
+                            label="Agendar de novo"
+                            accessibilityLabel={`Agendar de novo ${service.name}, ${when}`}
+                            onPress={onAgain}
+                            style={styles.action}
+                        />
+                    )}
+                    {cancelable && onMove && (
                         <Button
                             variant="text"
                             label="Remarcar"
@@ -64,7 +78,7 @@ export function ScheduleItem({ schedule, onOpen, onMove, onCancel, onRate }: Sch
                             style={styles.action}
                         />
                     )}
-                    {cancelable && (
+                    {cancelable && onCancel && (
                         <Button
                             variant="destructiveText"
                             label="Cancelar"
@@ -78,7 +92,7 @@ export function ScheduleItem({ schedule, onOpen, onMove, onCancel, onRate }: Sch
                             variant="text"
                             icon={stars !== null && <Star size={16} color={colors.rating["DEFAULT"]} fill={colors.rating["DEFAULT"]} />}
                             label={stars === null ? "Avaliar" : String(stars)}
-                            accessibilityLabel={`${stars === null ? "Avaliar" : `Nota ${stars}, trocar a nota de`} ${service.name}, ${formatTimeRange(schedule)}`}
+                            accessibilityLabel={`${stars === null ? "Avaliar" : `Nota ${stars}, trocar a nota de`} ${service.name}, ${when}`}
                             onPress={onRate}
                             style={styles.action}
                         />
@@ -144,8 +158,10 @@ const styles = StyleSheet.create({
     },
     row: {
         flexDirection: "row",
+        flexWrap: "wrap",
         alignItems: "center",
         justifyContent: "space-between",
+        columnGap: 12,
     },
     inline: {
         flexDirection: "row",
@@ -157,6 +173,7 @@ const styles = StyleSheet.create({
     },
     actions: {
         flexDirection: "row",
+        flexWrap: "wrap",
         justifyContent: "flex-end",
         paddingHorizontal: 3,
         paddingBottom: 3,

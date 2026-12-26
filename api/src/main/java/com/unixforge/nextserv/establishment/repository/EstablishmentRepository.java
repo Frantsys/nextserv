@@ -19,7 +19,7 @@ import java.util.UUID;
 public interface EstablishmentRepository extends Repository<Establishment, UUID> {
 
     @EntityGraph(attributePaths = "services")
-    Optional<Establishment> findById(UUID id);
+    Optional<Establishment> findByIdAndRemovedAtIsNull(UUID id);
 
     @EntityGraph(attributePaths = "services")
     List<Establishment> findByIdIn(Collection<UUID> ids);

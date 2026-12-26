@@ -16,6 +16,7 @@ import { GuestDialog } from "@/components/organisms/GuestDialog";
 import { categoryIcon } from "@/utils/category";
 import { formatDay, formatDayShort, formatDuration, formatPrice, formatTimeRange } from "@/utils/format";
 import { WEEK_SHORT, addMinutes } from "@/utils/dates";
+import { usePeople } from "@/services/account";
 import { createSchedule, moveSchedule, useAvailability } from "@/services/schedules";
 import { useSignedIn } from "@/services/session";
 import { colors, shadows } from "@/theme";
@@ -50,6 +51,8 @@ export function Booking({ item, service, initialDay, initialTime, moving, onClos
 
     const [chosenDay, setChosenDay] = useState(initialDay);
     const [chosenTime, setChosenTime] = useState(initialTime ?? null);
+    // indefinido é a própria pessoa
+    const [personId, setPersonId] = useState<string>();
     const [conflict, setConflict] = useState<string | null>(null);
     const [saving, setSaving] = useState(false);
     // o estado só muda na próxima renderização, tarde demais para barrar um segundo toque
@@ -58,7 +61,10 @@ export function Booking({ item, service, initialDay, initialTime, moving, onClos
     const [created, setCreated] = useState<Schedule | null>(null);
 
     const slotAt = (start: string) => ({ start_time: start, end_time: addMinutes(start, duration) });
-    const { data: days, error, loading, retry } = useAvailability(item.id, service.id, moving);
+    const { data: people = [] } = usePeople();
+    // quem saiu da família em outro aparelho deixa de valer
+    const person = people.find(({ id }) => id === personId);
+    const { data: days, error, loading, retry } = useAvailability(item.id, service.id, person?.id, moving);
     const ready = !loading && !error;
     const closed = ready && !!days?.every(({ times }) => times.length === 0);
     // a escolha pode vir da URL, então só vale se for uma opção da tela
@@ -81,7 +87,7 @@ export function Booking({ item, service, initialDay, initialTime, moving, onClos
         setSaving(true);
         try {
             const slot = { day: shown.day, start_time: time };
-            setCreated(await (moving ? moveSchedule(moving.id, slot) : createSchedule({ serviceId: service.id, ...slot })));
+            setCreated(await (moving ? moveSchedule(moving.id, slot) : createSchedule({ serviceId: service.id, personId: person?.id, ...slot })));
         } catch (failure) {
             const { status, message } = failure as ApiError;
             // 400: o horário passou, ou o local mudou o funcionamento, com a tela aberta
@@ -126,10 +132,34 @@ export function Booking({ item, service, initialDay, initialTime, moving, onClos
                         <Txt variant="h3">{service.name}</Txt>
                         <Txt variant="bodySm">{formatDuration(duration)} · {formatPrice(service.price)}</Txt>
                         <Txt variant="bodySm" color={subtle}>{item.displayName}</Txt>
+                        {moving?.person_name && <Txt variant="bodySm">Para {moving.person_name}</Txt>}
                     </View>
                 </View>
 
                 {moving && <Notice type="info" message="Seu horário atual só muda quando você confirmar." detail={`${formatDay(moving.day)}, ${formatTimeRange(moving)}`} />}
+
+                {!moving && people.length > 0 && (
+                    <View style={styles.section}>
+                        <Txt variant="h2" level={desktop ? 3 : 2}>Para quem?</Txt>
+                        <View style={styles.people}>
+                            {[{ id: undefined, name: "Para mim" }, ...people].map(({ id, name }) => (
+                                <Chip
+                                    key={id ?? "me"}
+                                    selected={id === person?.id}
+                                    disabled={saving && id !== person?.id}
+                                    onPress={() => {
+                                        setPersonId(id);
+                                        setConflict(null);
+                                    }}
+                                    accessibilityLabel={id ? `Para ${name}` : name}
+                                    style={styles.person}
+                                >
+                                    <Txt variant="label" numberOfLines={1} color={id === person?.id ? white : undefined}>{name}</Txt>
+                                </Chip>
+                            ))}
+                        </View>
+                    </View>
+                )}
 
                 {closed && <Notice type="info" message="Sem horários nos próximos 7 dias." />}
 
@@ -267,6 +297,17 @@ const styles = StyleSheet.create({
     },
     section: {
         gap: 12,
+    },
+    people: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 8,
+    },
+    person: {
+        height: 44,
+        maxWidth: "100%",
+        paddingHorizontal: 16,
+        borderRadius: 24,
     },
     days: {
         flexDirection: "row",

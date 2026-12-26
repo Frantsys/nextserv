@@ -49,6 +49,28 @@ public class EstablishmentWriter {
                 .query(UUID.class).optional().isPresent();
     }
 
+    /**
+     * O nome e a categoria ficam, para o histórico dos clientes; o endereço e o contato, que podem ser da pessoa, não.
+     * Sem serviços, nada mais pode ser agendado.
+     */
+    public List<UUID> removeAllOf(UUID ownerId) {
+        // FOR UPDATE, como em lock(): só ele espera os agendamentos em andamento
+        jdbc.sql("SELECT id FROM establishments WHERE owner_id = :ownerId ORDER BY id FOR UPDATE")
+                .param("ownerId", ownerId)
+                .query(UUID.class).list();
+        List<UUID> ids = jdbc.sql("""
+                UPDATE establishments
+                SET removed_at = now(), owner_id = NULL, phone = NULL, description = NULL,
+                    city = '', district = '', street = '', number = 0, zip_code = '', latitude = 0, longitude = 0
+                WHERE owner_id = :ownerId
+                RETURNING id
+                """)
+                .param("ownerId", ownerId)
+                .query(UUID.class).list();
+        ids.forEach(id -> findServiceIds(id).forEach(this::removeService));
+        return ids;
+    }
+
     /** Falso se o slug já existe. */
     public boolean insert(UUID id, UUID ownerId, String slug, String displayName, String category, String phone, String description,
                           Address address,

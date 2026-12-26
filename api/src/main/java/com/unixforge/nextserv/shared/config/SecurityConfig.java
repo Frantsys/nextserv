@@ -48,7 +48,7 @@ public class SecurityConfig {
 
         CorsConfiguration cors = new CorsConfiguration();
         cors.setAllowedOrigins(allowedOrigins);
-        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
+        cors.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
         cors.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE));
         cors.setExposedHeaders(List.of("X-Total-Count", HttpHeaders.RETRY_AFTER));
 
@@ -72,7 +72,7 @@ public class SecurityConfig {
                                 "/v1/api/establishments/{id}/reviews").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/v3/api-docs.yaml").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
-                        // Demais rotas: /auth/me, /favorites/**, /my/establishments/**, /schedules/**
+                        // Demais rotas: /auth/me/**, /people/**, /favorites/**, /my/establishments/**, /schedules/**
                         .anyRequest().authenticated())
                 .exceptionHandling(handling -> handling
                         .authenticationEntryPoint(entryPoint)

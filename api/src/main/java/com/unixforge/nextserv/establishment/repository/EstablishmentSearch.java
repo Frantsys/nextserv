@@ -30,7 +30,8 @@ public class EstablishmentSearch {
                                       ll_to_earth(cast(:lat AS float8), cast(:lng AS float8))) AS distance,
                        (SELECT min(s.price) FROM services s WHERE s.establishment_id = e.id AND s.removed_at IS NULL) AS min_price
                 FROM establishments e
-                WHERE e.latitude BETWEEN :minLat AND :maxLat AND e.longitude BETWEEN :minLng AND :maxLng
+                WHERE e.removed_at IS NULL
+                  AND e.latitude BETWEEN :minLat AND :maxLat AND e.longitude BETWEEN :minLng AND :maxLng
                   AND (cast(:favoriteIds AS uuid[]) IS NULL OR e.id = ANY (cast(:favoriteIds AS uuid[])))
                   AND (cast(:category AS text) IS NULL OR search_text(e.category) = search_text(:category))
                   AND (cast(:minRating AS numeric) IS NULL OR (e.rating_count > 0 AND e.rating >= cast(:minRating AS numeric)))
@@ -69,6 +70,7 @@ public class EstablishmentSearch {
     private static final String CATEGORIES_SQL = """
             SELECT mode() WITHIN GROUP (ORDER BY category) AS name, count(*) AS count
             FROM establishments
+            WHERE removed_at IS NULL
             GROUP BY search_text(category)
             ORDER BY count DESC, name
             """;

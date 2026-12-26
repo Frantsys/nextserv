@@ -91,11 +91,37 @@ export interface Schedule {
     canceled_by: "customer" | "owner" | null
     /** Só quando foi o dono do local que cancelou. */
     cancel_reason: string | null
+    /** Alguém da família; null quando é para a própria pessoa. */
+    person_name: string | null
 }
 
 /** Um agendamento visto pelo dono do local. */
-export interface CustomerSchedule extends Pick<Schedule, "id" | "day" | "start_time" | "end_time" | "service" | "state" | "cancelable"> {
+export interface CustomerSchedule extends Pick<Schedule, "id" | "day" | "start_time" | "end_time" | "service" | "state" | "cancelable" | "person_name"> {
     customer_name: string
+    /** Só os números, com o DDD. */
+    customer_phone: string | null
+}
+
+/** Quem entrou. */
+export interface Account {
+    id: string
+    username: string
+    email: string
+    /** Só os números, com o DDD. */
+    phone: string | null
+    district: string | null
+    reminder_email: boolean
+    /** Falso em quem só entra com o Google. */
+    has_password: boolean
+}
+
+export type Relationship = "child" | "spouse" | "parent" | "sibling" | "grandparent" | "other"
+
+/** Alguém da família, para quem a conta também agenda. */
+export interface Person {
+    id: string
+    name: string
+    relationship: Relationship
 }
 
 

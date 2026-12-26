@@ -16,6 +16,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import java.sql.DriverManager;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 // Banco próprio, parado na versão anterior aos horários de funcionamento e às avaliações
 @Testcontainers
@@ -68,6 +69,13 @@ class MigrationUpgradeTests {
                             "clinica 10 08:00:00 18:00:00 30", "pet-shop 7 08:00:00 18:00:00 20", "salao 5 10:00:00 19:00:00 50");
             assertThat(jdbc.queryForList("SELECT canceled_by FROM schedules ORDER BY starts_at", String.class))
                     .containsExactly(null, "customer");
+            // A trava de horários trocada continua valendo para quem já tinha agendamentos
+            assertThatThrownBy(() -> jdbc.update("""
+                    INSERT INTO schedules (id, account_id, establishment_id, service_id, service_name, service_price,
+                                           service_duration_minutes, starts_at, ends_at)
+                    SELECT gen_random_uuid(), account_id, e.id, service_id, 'Outro', 1, 30, starts_at, ends_at
+                    FROM schedules, (SELECT id FROM establishments WHERE slug = 'antigo') e WHERE canceled_at IS NULL
+                    """)).hasMessageContaining("ex_schedules_account_overlap");
         }
     }
 

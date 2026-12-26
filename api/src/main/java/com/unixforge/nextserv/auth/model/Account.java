@@ -33,6 +33,12 @@ public class Account {
 
     private boolean emailVerified;
 
+    private String phone;
+
+    private String district;
+
+    private boolean reminderEmail = true;
+
     private int tokenVersion;
 
     private String resetCodeHash;

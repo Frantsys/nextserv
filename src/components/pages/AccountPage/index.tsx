@@ -1,14 +1,26 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Redirect, useRouter } from "expo-router";
+import { Bell, History, ShieldCheck, Store, UserRound, UsersRound } from "@/icons";
 import { Button } from "@/components/atoms/Button";
 import { Divider } from "@/components/atoms/Divider";
 import { Dialog } from "@/components/molecules/Dialog";
+import { LinkRow } from "@/components/molecules/LinkRow";
+import { AccountSummary } from "@/components/organisms/AccountSummary";
 import { AccountPanel } from "@/components/organisms/AccountPanel";
 import { PanelLayout } from "@/components/templates/PanelLayout";
 import { useAccount, useAuthFlow, useAuthOptions } from "@/services/auth";
 import { setToken, useSessionLoaded, useSignedIn } from "@/services/session";
 import { showToast } from "@/utils/toast";
+
+const SECTIONS = [
+    { href: "/account/profile", icon: UserRound, title: "Dados pessoais", text: "Nome, telefone e bairro" },
+    { href: "/account/history", icon: History, title: "Histórico", text: "O que você já fez ou cancelou" },
+    { href: "/account/family", icon: UsersRound, title: "Família", text: "Agende para outras pessoas" },
+    { href: "/places", icon: Store, title: "Meus locais", text: "Seu negócio e quem agendou nele" },
+    { href: "/account/notifications", icon: Bell, title: "Avisos", text: "Lembretes por email" },
+    { href: "/account/privacy", icon: ShieldCheck, title: "Privacidade", text: "Baixar seus dados ou excluir a conta" },
+] as const;
 
 export function AccountPage() {
     const router = useRouter();
@@ -34,9 +46,12 @@ export function AccountPage() {
     return (
         <PanelLayout title="Conta" onBack={back}>
             <AccountPanel account={account} />
+            <AccountSummary />
+            <View style={styles.sections}>
+                {SECTIONS.map(({ href, ...section }) => <LinkRow key={href} {...section} onPress={() => router.push(href)} />)}
+            </View>
             <Divider />
             <View style={styles.actions}>
-                <Button variant="outline" label="Meus locais" onPress={() => router.push("/places")} />
                 {/* guarda o lugar até a API responder, para a tela não andar */}
                 {!options && <View style={styles.buttonSpace} />}
                 {options?.password_recovery && (
@@ -63,6 +78,9 @@ export function AccountPage() {
 }
 
 const styles = StyleSheet.create({
+    sections: {
+        gap: 4,
+    },
     actions: {
         gap: 12,
     },

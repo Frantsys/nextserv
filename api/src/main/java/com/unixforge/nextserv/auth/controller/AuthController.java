@@ -1,5 +1,11 @@
 package com.unixforge.nextserv.auth.controller;
 
+import java.util.Map;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import com.unixforge.nextserv.auth.service.AccountService;
+import com.unixforge.nextserv.auth.dto.UpdateAccountRequest;
+import com.unixforge.nextserv.auth.dto.DeleteAccountRequest;
 import com.unixforge.nextserv.auth.dto.AccountResponse;
 import com.unixforge.nextserv.auth.dto.AuthOptionsResponse;
 import com.unixforge.nextserv.auth.dto.ForgotPasswordRequest;
@@ -33,6 +39,7 @@ import java.util.UUID;
 class AuthController {
 
     private final AuthService authService;
+    private final AccountService accountService;
     private final PasswordRecoveryService passwordRecovery;
     private final GoogleLoginService googleLogin;
 
@@ -55,7 +62,24 @@ class AuthController {
 
     @GetMapping("/me")
     AccountResponse me(@CurrentUserId UUID accountId) {
-        return authService.me(accountId);
+        return accountService.me(accountId);
+    }
+
+    @PatchMapping("/me")
+    AccountResponse update(@CurrentUserId UUID accountId, @RequestBody @Valid UpdateAccountRequest request) {
+        return accountService.update(accountId, request);
+    }
+
+    @DeleteMapping("/me")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@CurrentUserId UUID accountId, @RequestBody DeleteAccountRequest request) {
+        accountService.delete(accountId, request);
+    }
+
+    /** Tudo o que o app guarda da pessoa. */
+    @GetMapping("/me/export")
+    Map<String, Object> export(@CurrentUserId UUID accountId) {
+        return accountService.export(accountId);
     }
 
     @PostMapping("/password/forgot")

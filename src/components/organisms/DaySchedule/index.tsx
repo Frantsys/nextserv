@@ -5,27 +5,21 @@ import { useRouter } from "expo-router";
 import { CalendarX } from "@/icons";
 import { Appear } from "@/components/atoms/Appear";
 import { Txt } from "@/components/atoms/Txt";
-import { InputGroup } from "@/components/molecules/InputGroup";
 import { Dialog } from "@/components/molecules/Dialog";
 import { EmptyState } from "@/components/molecules/EmptyState";
 import { LoadError } from "@/components/molecules/LoadError";
 import { ScheduleItem, ScheduleItemSkeleton } from "@/components/molecules/ScheduleItem";
-import { StarRating } from "@/components/molecules/StarRating";
+import { RatingDialog } from "@/components/organisms/RatingDialog";
 import { ApiError } from "@/services/api";
-import { cancelSchedule, rateSchedule, useSchedules } from "@/services/schedules";
+import { cancelSchedule, useSchedules } from "@/services/schedules";
 import { colors } from "@/theme";
 import { Schedule } from "@/types";
 import { toDay } from "@/utils/dates";
-import { formatDay, formatTime, formatTimeRange } from "@/utils/format";
+import { formatDay, formatTime } from "@/utils/format";
 import { duration, stagger } from "@/utils/motion";
-import { byStart, nextSchedule } from "@/utils/schedule";
-import { showToast } from "@/utils/toast";
+import { byStart, describeSchedule, nextSchedule } from "@/utils/schedule";
+import { NO_ANSWER, showToast } from "@/utils/toast";
 
-const describe = (schedule: Schedule) =>
-    `${schedule.service.name}, ${schedule.establishment.displayName}. ${formatDay(schedule.day)}, ${formatTimeRange(schedule)}.`;
-
-const MAX_COMMENT = 500;
-const NO_ANSWER = "Sem resposta. Tente de novo em instantes.";
 // o diálogo some em 250 ms na web e, até lá, puxa o foco de volta
 const DIALOG_EXIT = 300;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -45,8 +39,7 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
     const [toCancel, setToCancel] = useState<Schedule | null>(null);
     // o item cancelado some antes de sair da lista
     const [leaving, setLeaving] = useState<string | null>(null);
-    // 0 enquanto nenhuma estrela foi escolhida
-    const [toRate, setToRate] = useState<{ schedule: Schedule; stars: number; comment: string } | null>(null);
+    const [toRate, setToRate] = useState<Schedule | null>(null);
 
     // o diálogo fica aberto até a resposta
     const [sending, setSending] = useState(false);
@@ -67,7 +60,6 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
         }
         setSending(false);
         setToCancel(null);
-        setToRate(null);
         return failure;
     }
 
@@ -96,20 +88,6 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
         await wait(duration.exit);
         change((current) => current.filter((schedule) => schedule.id !== id));
         setTitleFocus((count) => count + 1);
-    }
-
-    async function rate(id: string, stars: number, comment: string) {
-        const failure = await send(() => rateSchedule(id, stars, comment));
-        if (failure) {
-            const { status, message } = failure;
-            if (status === 401) return;
-            if (status !== 0 && status !== 404 && status !== 409) return showToast("error", "Não foi possível avaliar");
-            // sem resposta, a nota pode ter sido salva; nos outros, a agenda mudou em outro aparelho
-            showToast("error", status === 0 ? NO_ANSWER : message);
-            return change((current) => current);
-        }
-        change((current) => current.map((schedule) => (schedule.id === id ? { ...schedule, stars, comment: comment.trim() || null } : schedule)));
-        showToast("success", "Avaliação enviada");
     }
 
     return (
@@ -160,7 +138,7 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
                                 params: { id: schedule.establishment.id, move: schedule.id },
                             })}
                             onCancel={() => setToCancel(schedule)}
-                            onRate={() => setToRate({ schedule, stars: schedule.stars ?? 0, comment: schedule.comment ?? "" })}
+                            onRate={() => setToRate(schedule)}
                         />
                     </Animated.View>
                 </Appear>
@@ -168,7 +146,7 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
             <Dialog
                 visible={toCancel !== null}
                 title="Cancelar agendamento?"
-                text={toCancel ? describe(toCancel) : ""}
+                text={toCancel ? describeSchedule(toCancel) : ""}
                 detail="O horário ficará livre para outras pessoas."
                 onClose={() => setToCancel(null)}
                 actions={[
@@ -176,28 +154,7 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
                     { label: "Manter", variant: "outline", onPress: () => setToCancel(null) },
                 ]}
             />
-            <Dialog
-                visible={toRate !== null}
-                title="Como foi o atendimento?"
-                text={toRate ? describe(toRate.schedule) : ""}
-                onClose={() => setToRate(null)}
-                actions={[
-                    { label: "Enviar avaliação", disabled: !toRate?.stars, loading: sending, onPress: () => toRate && rate(toRate.schedule.id, toRate.stars, toRate.comment) },
-                    { label: "Agora não", variant: "text", onPress: () => setToRate(null) },
-                ]}
-            >
-                <StarRating value={toRate?.stars ?? 0} onChange={(stars) => toRate && !sending && setToRate({ ...toRate, stars })} />
-                <InputGroup
-                    label="Comentário (opcional)"
-                    placeholder="O que você achou?"
-                    help="Aparece na página do local, com o seu primeiro nome."
-                    multiline
-                    maxLength={MAX_COMMENT}
-                    editable={!sending}
-                    value={toRate?.comment ?? ""}
-                    onChangeText={(comment) => toRate && setToRate({ ...toRate, comment })}
-                />
-            </Dialog>
+            <RatingDialog schedule={toRate} change={change} onClose={() => setToRate(null)} />
         </>
     );
 }

@@ -1,5 +1,6 @@
 package com.unixforge.nextserv.schedule.repository;
 
+import java.util.Collection;
 import com.unixforge.nextserv.schedule.model.Schedule;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
@@ -25,14 +26,15 @@ public interface ScheduleRepository extends JpaRepository<Schedule, UUID> {
             """)
     List<Schedule> find(UUID accountId, boolean canceled, LocalDateTime from, LocalDateTime until);
 
-    /** O que ocupa o período no estabelecimento ou para a conta, que pode ser nula. O tsrange usa os índices das constraints. */
+    /** O que ocupa o período no estabelecimento ou para a pessoa da conta, que podem ser nulas. O tsrange usa os índices das constraints. */
     @Query(nativeQuery = true, value = """
             SELECT * FROM schedules
             WHERE canceled_at IS NULL
               AND tsrange(starts_at, ends_at, '[)') && tsrange(:from, :until, '[)')
-              AND (establishment_id = :establishmentId OR account_id = :accountId)
+              AND (establishment_id = :establishmentId
+                   OR (account_id = :accountId AND coalesce(person_id, account_id) = coalesce(:personId, :accountId)))
             """)
-    List<Schedule> findBusy(UUID establishmentId, UUID accountId, LocalDateTime from, LocalDateTime until);
+    List<Schedule> findBusy(UUID establishmentId, UUID accountId, UUID personId, LocalDateTime from, LocalDateTime until);
 
     /** Vale até o fim da transação. O cast existe porque o Hibernate não lê o tipo void. */
     @Query(nativeQuery = true, value = "SELECT CAST(pg_advisory_xact_lock(:scope, hashtext(CAST(:id AS text))) AS text)")
@@ -71,6 +73,34 @@ public interface ScheduleRepository extends JpaRepository<Schedule, UUID> {
             WHERE s.id = :id AND s.establishmentId = :establishmentId AND s.canceledAt IS NULL AND s.startsAt > :localNow
             """)
     int cancelByOwner(UUID id, UUID establishmentId, String reason, Instant now, LocalDateTime localNow);
+
+    @Transactional
+    @Modifying
+    @Query("""
+            UPDATE Schedule s SET s.canceledAt = :now, s.canceledBy = 'customer'
+            WHERE s.accountId = :accountId AND s.canceledAt IS NULL AND s.startsAt > :localNow
+            """)
+    void cancelAllOfAccount(UUID accountId, Instant now, LocalDateTime localNow);
+
+    /** Fica só o que é do local: o serviço, o horário e a nota. */
+    @Transactional
+    @Modifying
+    @Query("""
+            UPDATE Schedule s SET s.accountId = NULL, s.personId = NULL, s.personName = NULL, s.comment = NULL, s.cancelReason = NULL
+            WHERE s.accountId = :accountId
+            """)
+    void anonymize(UUID accountId);
+
+    @Query("SELECT s.id FROM Schedule s WHERE s.establishmentId IN :establishmentIds AND s.canceledAt IS NULL AND s.startsAt > :localNow")
+    List<UUID> findIdsToCancel(Collection<UUID> establishmentIds, LocalDateTime localNow);
+
+    @Transactional
+    @Modifying
+    @Query("""
+            UPDATE Schedule s SET s.canceledAt = :now, s.canceledBy = 'owner', s.cancelReason = :reason
+            WHERE s.establishmentId IN :establishmentIds AND s.canceledAt IS NULL AND s.startsAt > :localNow
+            """)
+    void cancelAllOfEstablishments(Collection<UUID> establishmentIds, String reason, Instant now, LocalDateTime localNow);
 
     Page<Schedule> findByEstablishmentIdAndCommentIsNotNullOrderByStartsAtDescIdAsc(UUID establishmentId, Pageable page);
 

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Linking, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Clock, Heart, MapPin, Navigation, Phone, Star } from "@/icons";
 import { Button } from "@/components/atoms/Button";
@@ -19,7 +19,7 @@ import { colors, typography } from "@/theme";
 import { EstablishmentDetails } from "@/types";
 import { categoryIcon } from "@/utils/category";
 import { formatAddress, formatPhone, formatRating } from "@/utils/format";
-import { openRoute } from "@/utils/route";
+import { openPhone, openRoute } from "@/utils/route";
 import { useDesktop } from "@/hooks/useDesktop";
 import { showToast } from "@/utils/toast";
 
@@ -100,7 +100,7 @@ export function EstablishmentInfo({ item, favoriteIds: [favorites, setFavorites]
                         label={formatPhone(item.phone)}
                         accessibilityLabel={`Ligar para ${formatPhone(item.phone)}`}
                         icon={<Phone size={20} color={colors.foreground["DEFAULT"]} />}
-                        onPress={() => Linking.openURL(`tel:${item.phone}`).catch(() => showToast("error", "Não foi possível abrir o telefone."))}
+                        onPress={() => openPhone(item.phone!)}
                         style={styles.action}
                     />
                 )}

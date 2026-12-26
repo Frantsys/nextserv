@@ -15,7 +15,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
-import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
 import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
@@ -65,21 +64,19 @@ public class AuthService {
         String passwordHash = account == null ? null : account.getPasswordHash();
 
         // O BCrypt roda mesmo sem conta ou sem senha, para o tempo de resposta não revelar se o email existe
-        boolean matches = passwordEncoder.matches(request.password(), passwordHash == null ? unknownAccountHash : passwordHash);
+        boolean matches = matches(request.password(), passwordHash == null ? unknownAccountHash : passwordHash);
 
-        // matches() trunca em 72 bytes e aceitaria a senha certa seguida de qualquer coisa
-        boolean tooLong = request.password().getBytes(StandardCharsets.UTF_8).length > RegisterRequest.MAX_PASSWORD_BYTES;
-
-        if (passwordHash == null || !matches || tooLong) {
+        if (passwordHash == null || !matches) {
             throw new BadCredentialsException("Email ou senha inválidos");
         }
 
         return issueToken(account);
     }
 
-    public AccountResponse me(UUID accountId) {
-        return accounts.findById(accountId).map(AccountResponse::from)
-                .orElseThrow(() -> new InvalidBearerTokenException("A conta do token não existe mais"));
+    boolean matches(String password, String passwordHash) {
+        // O matches() do BCrypt trunca em 72 bytes e aceitaria a senha certa seguida de qualquer coisa
+        return password != null && passwordEncoder.matches(password, passwordHash)
+                && password.getBytes(StandardCharsets.UTF_8).length <= RegisterRequest.MAX_PASSWORD_BYTES;
     }
 
     TokenResponse issueToken(Account account) {

@@ -73,6 +73,11 @@ Prefixo `/v1/api`.
 | `POST /auth/register` | público | Cria a conta |
 | `POST /auth/login` | público | Devolve o token |
 | `GET /auth/me` | token | Conta logada |
+| `PATCH /auth/me` | token | Altera `{username, phone, district, reminder_email}`; o que não vier fica como está |
+| `GET /auth/me/export` | token | Tudo o que o app guarda da pessoa |
+| `DELETE /auth/me` | token | Exclui a conta com `{password}` ou, em quem só entra com o Google, `{email}` |
+| `GET` e `POST /people` | token | Família da conta: `{name, relationship}` |
+| `PUT` e `DELETE /people/{id}` | token | Altera e tira da família |
 | `GET /auth/options` | público | O que está configurado: `{"google": true, "password_recovery": true}` |
 | `POST /auth/password/forgot` | público | Envia um código para `{email}`; 202 mesmo se a conta não existir |
 | `POST /auth/password/reset` | público | Troca a senha com `{email, code, password}` e devolve o token |
@@ -82,7 +87,7 @@ Prefixo `/v1/api`.
 | `GET /establishments?query=&lat=&lng=&bbox=&favorites=&category=&openNow=&maxPrice=&minRating=&sort=&page=&size=` | público (`favorites=true` exige token) | Busca paginada; total em `X-Total-Count` |
 | `GET /establishments/categories` | público | Categorias em uso, com `name` e `count`, da que tem mais locais à que tem menos |
 | `GET /establishments/{id}` | público | Detalhes |
-| `GET /establishments/{id}/availability?serviceId=` | público | Horários dos próximos 7 dias |
+| `GET /establishments/{id}/availability?serviceId=&personId=` | público | Horários dos próximos 7 dias |
 | `GET /my/establishments` | token | Locais cadastrados pela conta, do mais novo ao mais antigo |
 | `GET /my/establishments/{id}` | token | Um deles |
 | `POST /my/establishments` | token | Cadastra um local; a conta passa a ser a dona |
@@ -91,7 +96,7 @@ Prefixo `/v1/api`.
 | `PUT` e `DELETE /favorites/{establishmentId}` | token | Marca e desmarca |
 | `GET /establishments/{id}/reviews?page=&size=` | público | Avaliações com comentário, da mais recente à mais antiga; total em `X-Total-Count` |
 | `GET /schedules?from=&to=&canceled=` | token | Agendamentos da conta; `canceled=true` traz também os cancelados |
-| `POST /schedules` | token | Agenda `{serviceId, day, start_time}` |
+| `POST /schedules` | token | Agenda `{serviceId, day, start_time, personId}`; `personId` é opcional |
 | `DELETE /schedules/{id}` | token | Cancela, antes do início |
 | `GET /schedules/{id}/availability` | token | Horários para onde o agendamento pode ir |
 | `PUT /schedules/{id}/time` | token | Remarca para `{day, start_time}`, antes do início |
@@ -114,12 +119,15 @@ Todo erro tem o mesmo formato:
 - **`proximity_meters`** é `null` quando a busca não traz `lat` e `lng`, e sempre em `GET /establishments/{id}`.
 - **Tags** comparam todo o resultado filtrado, não só a página, e só existem com 2 ou mais estabelecimentos: `closer` (menor distância, exige localização), `best_price` (serviço mais barato) e `best_rating` (maior nota, só entre os avaliados). Cada uma vai para um único estabelecimento; no empate, o de menor id.
 - **`rating`** é a média das avaliações, com uma casa decimal, e é `null` quando `rating_count` é 0.
-- **Horários**: a availability devolve sempre 7 dias seguidos, a partir de hoje se ainda houver início futuro hoje, senão de amanhã. Os inícios são de hora em hora a partir da abertura de cada período de atendimento, desde que o serviço termine até o fim dele, e os que já passaram não aparecem. Dia com `times` vazio está fechado ou o serviço não cabe nele. `available: false` é horário ocupado no local ou, com token, na agenda da conta.
+- **Horários**: a availability devolve sempre 7 dias seguidos, a partir de hoje se ainda houver início futuro hoje, senão de amanhã. Os inícios são de hora em hora a partir da abertura de cada período de atendimento, desde que o serviço termine até o fim dele, e os que já passaram não aparecem. Dia com `times` vazio está fechado ou o serviço não cabe nele. `available: false` é horário ocupado no local ou, com token, na agenda da conta ou, com `personId`, na dessa pessoa da família.
 - **Agendar** aceita só os inícios que a availability lista: fora deles, 400; ocupado, 409. `end_time` `0:00` é a meia-noite do fim do dia.
 - **Cancelar** só antes do início (`cancelable: true`); depois, 409. Repetir um cancelamento responde 204.
+- **Família**: até 10 pessoas por conta (depois, 409), com `relationship` `child`, `spouse`, `parent`, `sibling`, `grandparent` ou `other`. Cada pessoa tem os próprios horários: dois filhos podem ir a locais diferentes na mesma hora, mas ninguém tem dois horários ao mesmo tempo. O agendamento guarda uma cópia do nome em `person_name`, `null` quando é para a própria pessoa; mudar ou tirar alguém da família não altera o que já foi marcado.
+- **Dados pessoais**: em `PATCH /auth/me`, `phone` e `district` vazios (`""`) apagam. O dono do local vê o nome e o telefone de quem agendou.
+- **Excluir a conta** cancela os próximos agendamentos, tira do ar os locais da pessoa, avisando os clientes por email, e apaga dados pessoais, família, favoritos e comentários. Os atendimentos feitos e as notas ficam, sem identificar ninguém; na agenda do dono, aparecem como "Conta excluída". Senha ou email errado responde 400, e não 401. Não tem volta.
 - **Remarcar** muda o mesmo agendamento: se o novo horário for recusado (400 ou 409), o antigo continua valendo. O preço e a duração são os combinados, mesmo que o serviço tenha mudado ou saído do local.
 - **Cancelamento pelo dono**: o motivo é obrigatório, até 300 caracteres, e vai para o cliente em `cancel_reason`, com `canceled_by` `owner`. Repetir responde 204, sem trocar o motivo nem mandar outro email.
-- **Lembrete**: sai por email cerca de 24 h antes, uma vez só. Quem marca ou remarca com menos de 24 h não recebe. A API procura os próximos a cada 5 minutos e marca cada um no banco antes de enviar; por isso, se o servidor de email falhar naquele envio, esse lembrete não é repetido.
+- **Lembrete**: sai por email cerca de 24 h antes, uma vez só. Quem marca ou remarca com menos de 24 h não recebe, nem quem desligou `reminder_email`. A API procura os próximos a cada 5 minutos e marca cada um no banco antes de enviar; por isso, se o servidor de email falhar naquele envio, esse lembrete não é repetido.
 - **Avaliar** só depois do fim (`state: "done"`); antes, 409. São de 1 a 5 estrelas, e avaliar de novo troca a nota e o comentário, de até 500 caracteres. Os comentários são públicos, só com o primeiro nome da pessoa.
 - **Cadastrar locais**: qualquer conta pode ter até 20 (depois, 409), e o local aparece na busca na hora. Local de outra conta, ou anterior ao cadastro e por isso sem dono, responde 404 em `/my/establishments`. O corpo, igual no `POST` e no `PUT`:
 
@@ -139,7 +147,7 @@ Todo erro tem o mesmo formato:
 - **Contas com o mesmo email**: o login com o Google entra na conta que já existe, se o email for do Gmail ou do Google Workspace; com outro email, volta `error=failed`, porque o Google não garante que ele ainda é da pessoa. Se o email dela nunca foi confirmado, a senha é apagada e os tokens caem, porque outra pessoa pode tê-la criado; a recuperação de senha cria uma nova.
 - **Limite conhecido da recuperação**: quem sabe o email de alguém pode pedir códigos e errá-los de propósito, o que atrapalha a recuperação da pessoa, mas não dá acesso à conta.
 - Uma rota que depende de email ou do Google responde 503 quando o servidor não os tem configurados.
-- **Limite de tentativas**: login, cadastro, `password/forgot`, `password/reset` e `google/token` somam 10 requisições por minuto por IP; depois disso, 429 com `Retry-After`. Vale o IP da conexão, pois `X-Forwarded-For` é ignorado por padrão: sem `SERVER_FORWARD_HEADERS_STRATEGY=native`, atrás de um proxy, ou do Docker Desktop, todos os clientes dividem o mesmo limite. A contagem fica na memória de cada instância.
+- **Limite de tentativas**: login, cadastro, `password/forgot`, `password/reset`, `google/token` e a exclusão da conta somam 10 requisições por minuto por IP; depois disso, 429 com `Retry-After`. Vale o IP da conexão, pois `X-Forwarded-For` é ignorado por padrão: sem `SERVER_FORWARD_HEADERS_STRATEGY=native`, atrás de um proxy, ou do Docker Desktop, todos os clientes dividem o mesmo limite. A contagem fica na memória de cada instância.
 - **CORS**: a versão web só funciona nas origens de `CORS_ALLOWED_ORIGINS`, com esquema e porta exatos; as demais recebem 403. O navegador pode ler `X-Total-Count` e `Retry-After`, e cookies não são aceitos. O app nativo não depende disso.
 - O corpo das requisições é limitado a 64 KB.
 
@@ -149,7 +157,7 @@ Fica na tabela `opening_hours`, com um ou mais períodos por dia da semana (1 é
 
 ## Módulos
 
-Pacotes em `com.unixforge.nextserv`: `auth`, `establishment`, `favorite`, `schedule` e `shared` (erros, segurança e configuração). Um módulo só usa outro pela interface pública dele, e `ModularityTests` verifica isso.
+Pacotes em `com.unixforge.nextserv`: `auth`, `establishment`, `favorite`, `schedule` e `shared` (erros, segurança e configuração). Um módulo só usa outro pela interface pública dele. Quem guarda algo de cada conta implementa `AccountData`, de `shared`, para entrar no arquivo baixado e na exclusão. O `ModularityTests` verifica os limites.
 
 Cada módulo de negócio é dividido em camadas, e `LayeredArchitectureTests` impede que uma pule a outra:
 

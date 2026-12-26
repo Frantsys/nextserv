@@ -22,5 +22,8 @@ public record ScheduleRequest(
         @NotNull(message = "Informe o horário")
         @JsonProperty("start_time")
         @JsonFormat(pattern = "H:mm", lenient = OptBoolean.FALSE)
-        LocalTime startTime
+        LocalTime startTime,
+
+        /** Alguém da família; nulo é a própria pessoa. */
+        UUID personId
 ) {}

@@ -1,6 +1,7 @@
 const EMAIL = /^[^\s@<>()[\],;:"\\]+@[^\s@<>()[\],;:"\\]+\.[^\s@<>()[\],;:"\\]+$/;
 export const MIN_PASSWORD = 6;
 const MIN_USERNAME = 3;
+const MIN_PHONE = 10;
 export const CODE_LENGTH = 8;
 
 type Errors<Field extends string> = Partial<Record<Field, string>>;
@@ -33,6 +34,14 @@ export function validateSignUp(username: string, email: string, password: string
     return errors;
 }
 
+export function validateProfile(username: string, phone: string) {
+    const errors: Errors<"username" | "phone"> = {};
+    if (username.trim().length < MIN_USERNAME) errors.username = `O nome deve ter pelo menos ${MIN_USERNAME} caracteres.`;
+    if (phone && phone.replace(/\D/g, "").length < MIN_PHONE) errors.phone = "Informe o telefone com DDD.";
+    return errors;
+}
+
+console.assert(Object.keys(validateProfile("Ana", "")).length === 0 && Object.keys(validateProfile("An", "(83) 9")).length === 2, "validateProfile");
 console.assert(Object.keys(validateLogin("ana@exemplo.com", "123456")).length === 0, "validateLogin válido");
 console.assert(Object.keys(validateReset("1234567", "1234")).length === 2, "validateReset com todos os erros");
 console.assert(Object.keys(validateSignUp("An", "nome@exemplo", "1234", "12345")).length === 4, "validateSignUp com todos os erros");

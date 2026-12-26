@@ -1,5 +1,7 @@
 package com.unixforge.nextserv.auth.repository;
 
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import com.unixforge.nextserv.auth.model.Account;
 import com.unixforge.nextserv.shared.account.AccountContact;
 import com.unixforge.nextserv.shared.account.AccountDirectory;
@@ -29,10 +31,36 @@ public interface AccountRepository extends JpaRepository<Account, UUID>, TokenVe
 
     @Override
     @Query("""
-            SELECT new com.unixforge.nextserv.shared.account.AccountContact(a.id, a.username, a.email)
+            SELECT new com.unixforge.nextserv.shared.account.AccountContact(a.id, a.username, a.email, a.phone, a.reminderEmail)
             FROM Account a WHERE a.id IN :accountIds
             """)
     List<AccountContact> findContacts(Collection<UUID> accountIds);
+
+    @Override
+    @Query("SELECT p.name FROM Person p WHERE p.id = :personId AND p.accountId = :accountId")
+    Optional<String> findPersonName(UUID accountId, UUID personId);
+
+    /** Trava a conta até o fim da transação. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT a FROM Account a WHERE a.id = :id")
+    Optional<Account> findForUpdate(UUID id);
+
+    /** Nulo não muda; em {@code phone} e {@code district}, o texto vazio apaga. */
+    @Transactional
+    @Modifying
+    @Query("""
+            UPDATE Account a SET a.username = coalesce(:username, a.username),
+                a.phone = nullif(coalesce(:phone, a.phone), ''),
+                a.district = nullif(coalesce(:district, a.district), ''),
+                a.reminderEmail = coalesce(:reminderEmail, a.reminderEmail)
+            WHERE a.id = :id
+            """)
+    void update(UUID id, String username, String phone, String district, Boolean reminderEmail);
+
+    @Transactional
+    @Modifying
+    @Query("DELETE FROM Account a WHERE a.id = :id")
+    void deleteAccount(UUID id);
 
     /** Troca o código da conta, a não ser que o anterior tenha saído depois de {@code lastSent}. */
     @Transactional

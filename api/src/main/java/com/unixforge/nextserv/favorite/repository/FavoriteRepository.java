@@ -1,5 +1,6 @@
 package com.unixforge.nextserv.favorite.repository;
 
+import java.util.Collection;
 import com.unixforge.nextserv.favorite.model.Favorite;
 import com.unixforge.nextserv.favorite.model.FavoriteId;
 import org.springframework.data.jpa.repository.Modifying;
@@ -28,5 +29,15 @@ public interface FavoriteRepository extends Repository<Favorite, FavoriteId> {
     @Modifying
     @Query("DELETE FROM Favorite f WHERE f.id.accountId = :accountId AND f.id.establishmentId = :establishmentId")
     void delete(UUID accountId, UUID establishmentId);
+
+    @Transactional
+    @Modifying
+    @Query("DELETE FROM Favorite f WHERE f.id.accountId = :accountId")
+    void deleteOfAccount(UUID accountId);
+
+    @Transactional
+    @Modifying
+    @Query("DELETE FROM Favorite f WHERE f.id.establishmentId IN :establishmentIds")
+    void deleteOfEstablishments(Collection<UUID> establishmentIds);
 
 }

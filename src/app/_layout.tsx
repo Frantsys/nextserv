@@ -36,6 +36,11 @@ const TITLES: Record<string, string> = {
   "/forgot-password": "Criar nova senha",
   "/google": "Entrar com o Google",
   "/account": "Conta",
+  "/account/profile": "Dados pessoais",
+  "/account/history": "Histórico",
+  "/account/family": "Família",
+  "/account/notifications": "Avisos",
+  "/account/privacy": "Privacidade",
   "/places": "Meus locais",
   "/places/new": "Cadastrar local",
 };
@@ -135,6 +140,31 @@ export default function RootLayout() {
       <Stack.Screen
         name="account"
         options={{ title: "Conta", headerShown: false }}
+      />
+
+      <Stack.Screen
+        name="account/profile"
+        options={{ title: "Dados pessoais", headerShown: false }}
+      />
+
+      <Stack.Screen
+        name="account/history"
+        options={{ title: "Histórico", headerShown: false }}
+      />
+
+      <Stack.Screen
+        name="account/family"
+        options={{ title: "Família", headerShown: false }}
+      />
+
+      <Stack.Screen
+        name="account/notifications"
+        options={{ title: "Avisos", headerShown: false }}
+      />
+
+      <Stack.Screen
+        name="account/privacy"
+        options={{ title: "Privacidade", headerShown: false }}
       />
 
       <Stack.Screen

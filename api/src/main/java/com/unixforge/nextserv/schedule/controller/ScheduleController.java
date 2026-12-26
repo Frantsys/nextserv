@@ -42,9 +42,11 @@ class ScheduleController {
     List<AvailabilityResponse> availability(
             @PathVariable UUID id,
             @RequestParam UUID serviceId,
+            // Alguém da família da conta
+            @RequestParam(required = false) UUID personId,
             @CurrentUserId UUID accountId) {
 
-        return service.findAvailability(id, serviceId, accountId);
+        return service.findAvailability(id, serviceId, accountId, personId);
     }
 
     @GetMapping("/establishments/{id}/reviews")

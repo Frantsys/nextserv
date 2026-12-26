@@ -18,7 +18,7 @@ export class ApiError extends Error {
 }
 
 type Options = {
-    method?: "GET" | "POST" | "PUT" | "DELETE"
+    method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE"
     body?: object
     /** Parâmetros sem valor ficam fora da URL. */
     query?: Record<string, string | number | boolean | undefined>
@@ -30,7 +30,7 @@ async function send({ method = "GET", body, query = {} }: Options, path: string)
         .map(([name, value]) => `${name}=${encodeURIComponent(value!)}`)
         .join("&");
     // login e cadastro não levam token: um vencido faria a API recusar a requisição
-    const token = path.startsWith("/auth/") && path !== "/auth/me" ? null : getToken();
+    const token = path.startsWith("/auth/") && !path.startsWith("/auth/me") ? null : getToken();
     const abort = new AbortController();
     const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
 

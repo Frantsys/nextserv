@@ -56,13 +56,13 @@ public class ScheduleService {
     private final AccountDirectory accounts;
     private final Clock clock;
 
-    /** Os horários ocupados, no local ou na agenda da conta, também vêm, marcados. {@code accountId} pode ser nulo. */
-    public List<AvailabilityResponse> findAvailability(UUID establishmentId, UUID serviceId, UUID accountId) {
+    /** Os horários ocupados, no local ou na agenda da pessoa, também vêm, marcados. {@code accountId} e {@code personId} podem ser nulos. */
+    public List<AvailabilityResponse> findAvailability(UUID establishmentId, UUID serviceId, UUID accountId, UUID personId) {
         BookableService service = catalog.findService(serviceId)
                 .filter(found -> found.establishment().id().equals(establishmentId))
                 .orElseThrow(ScheduleService::serviceNotFound);
 
-        return availability(establishmentId, accountId, service.durationMinutes(), null);
+        return availability(establishmentId, accountId, personId, service.durationMinutes(), null);
     }
 
     /** Para remarcar: vale a duração combinada, e o próprio agendamento não ocupa o horário dele. */
@@ -70,12 +70,13 @@ public class ScheduleService {
         Schedule schedule = repository.findByIdAndAccountIdAndCanceledAtIsNull(id, accountId)
                 .orElseThrow(ScheduleService::scheduleNotFound);
 
-        return availability(schedule.getEstablishmentId(), accountId, schedule.getServiceDurationMinutes(), id);
+        return availability(schedule.getEstablishmentId(), accountId, schedule.getPersonId(), schedule.getServiceDurationMinutes(), id);
     }
 
-    private List<AvailabilityResponse> availability(UUID establishmentId, UUID accountId, int minutes, UUID ignoredId) {
+    private List<AvailabilityResponse> availability(UUID establishmentId, UUID accountId, UUID personId, int minutes,
+                                                    UUID ignoredId) {
         SortedMap<LocalDate, List<LocalDateTime>> slots = slots(establishmentId, minutes);
-        List<Schedule> busy = repository.findBusy(establishmentId, accountId,
+        List<Schedule> busy = repository.findBusy(establishmentId, accountId, personId,
                         slots.firstKey().atStartOfDay(), slots.lastKey().plusDays(1).atStartOfDay()).stream()
                 .filter(other -> !other.getId().equals(ignoredId))
                 .toList();
@@ -113,6 +114,9 @@ public class ScheduleService {
 
     @Transactional
     public ScheduleResponse create(UUID accountId, ScheduleRequest request) {
+        String personName = request.personId() == null ? null
+                : accounts.findPersonName(accountId, request.personId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Pessoa não encontrada"));
         BookableService service = catalog.findServiceForBooking(request.serviceId())
                 .orElseThrow(ScheduleService::serviceNotFound);
 
@@ -120,7 +124,7 @@ public class ScheduleService {
         requireListed(start, service.establishment().id(), service.durationMinutes());
         lock(service.establishment().id(), accountId);
 
-        return save(new Schedule(accountId, service, start, clock), service.establishment());
+        return save(new Schedule(accountId, request.personId(), personName, service, start, clock), service.establishment());
     }
 
     /** O horário antigo só fica livre se o novo for aceito: é a mesma linha que muda. */
@@ -166,7 +170,8 @@ public class ScheduleService {
                 throw new ConflictException("Este horário já está ocupado no estabelecimento");
             }
             if (message.contains("ex_schedules_account_overlap")) {
-                throw new ConflictException("Você já tem um agendamento nesse horário");
+                throw new ConflictException((schedule.getPersonName() == null ? "Você" : schedule.getPersonName())
+                        + " já tem um agendamento nesse horário");
             }
             if (message.contains("fk_schedules_account")) {
                 throw new InvalidBearerTokenException("Conta inexistente", ex);

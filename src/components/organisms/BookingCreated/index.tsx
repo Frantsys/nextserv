@@ -1,6 +1,6 @@
 import { ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { CalendarDays, Clock, MapPin } from "@/icons";
+import { CalendarDays, Clock, MapPin, UserRound } from "@/icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Appear } from "@/components/atoms/Appear";
 import { Button } from "@/components/atoms/Button";
@@ -20,6 +20,7 @@ export function BookingCreated({ schedule, item, moved }: { schedule: Schedule; 
     const desktop = useDesktop();
     const insets = useSafeAreaInsets();
     const rows = [
+        ...(schedule.person_name ? [{ icon: UserRound, text: `Para ${schedule.person_name}` }] : []),
         { icon: CalendarDays, text: formatDay(schedule.day) },
         { icon: Clock, text: formatTimeRange(schedule) },
         { icon: MapPin, text: `${formatAddress(item.address)}, ${item.address.city}` },

@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 import { request } from "@/services/api";
 import { exchangeGoogle, startGoogle, takeGoogleAttempt } from "@/services/google";
 import { setToken, useToken } from "@/services/session";
+import { Account } from "@/types";
 import { showToast } from "@/utils/toast";
 import { useQuery } from "@/hooks/useQuery";
 
@@ -43,7 +44,7 @@ export function useAuthOptions(): AuthOptions | undefined {
 }
 
 export function useAccount() {
-    return useQuery(useToken(), () => request<{ id: string; username: string; email: string }>("/auth/me"));
+    return useQuery(useToken(), () => request<Account>("/auth/me"));
 }
 
 /** Ações comuns às telas de entrada. */

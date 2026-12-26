@@ -32,21 +32,26 @@ public class ScheduleMailer {
     private final Mailer mailer;
     private final Clock clock;
 
-    void sendCanceledByOwner(UUID scheduleId) {
-        if (!mailer.isAvailable()) {
+    void sendCanceledByOwner(List<UUID> scheduleIds) {
+        if (!mailer.isAvailable() || scheduleIds.isEmpty()) {
             return;
         }
+        String what = "O aviso de cancelamento";
+        // Uma tarefa só: um local com muitos clientes encheria a fila de emails
+        mailer.later(what, () -> repository.findAllById(scheduleIds).forEach(schedule ->
+                mailer.attempt(what, () -> sendCanceled(schedule))));
+    }
 
-        mailer.later("O aviso de cancelamento", () -> repository.findById(scheduleId).ifPresent(schedule ->
-                send(schedule, "Seu agendamento foi cancelado", """
-                        %s cancelou o seu agendamento.
+    private void sendCanceled(Schedule schedule) {
+        send(schedule, false, "Seu agendamento foi cancelado", """
+                %s cancelou o seu agendamento.
 
-                        Serviço: %s
-                        Era para: %s
-                        Motivo: %s
+                Serviço: %s
+                Era para: %s
+                Motivo: %s
 
-                        No NextServ você pode marcar outro horário.
-                        """, schedule.getCancelReason())));
+                No NextServ você pode marcar outro horário.
+                """, schedule.getCancelReason());
     }
 
     /** Na falha, para: o servidor pode estar fora, e os que ainda não foram marcados saem na próxima vez. */
@@ -68,7 +73,7 @@ public class ScheduleMailer {
     }
 
     private void sendReminder(Schedule schedule) {
-        send(schedule, "Lembrete do seu agendamento", """
+        send(schedule, true, "Lembrete do seu agendamento", """
                 Você tem um horário marcado em %s.
 
                 Serviço: %s
@@ -78,12 +83,21 @@ public class ScheduleMailer {
                 """, null);
     }
 
-    /** {@code text} recebe o local, o serviço, o horário e {@code extra}. */
-    private void send(Schedule schedule, String subject, String text, String extra) {
+    /** {@code text} recebe o local, o serviço, o horário e {@code extra}. {@code optional} respeita quem desligou os lembretes. */
+    private void send(Schedule schedule, boolean optional, String subject, String text, String extra) {
+        // A conta pode ter sido excluída enquanto o email esperava na fila
+        if (schedule.getAccountId() == null) {
+            return;
+        }
+        String service = schedule.getServiceName()
+                + (schedule.getPersonName() == null ? "" : ", para " + schedule.getPersonName());
         String place = catalog.findEstablishments(List.of(schedule.getEstablishmentId())).getFirst().displayName();
         for (AccountContact contact : accounts.findContacts(List.of(schedule.getAccountId()))) {
+            if (optional && !contact.reminderEmail()) {
+                continue;
+            }
             mailer.send(contact.email(), subject,
-                    text.formatted(place, schedule.getServiceName(), schedule.getStartsAt().format(WHEN), extra));
+                    text.formatted(place, service, schedule.getStartsAt().format(WHEN), extra));
         }
     }
 

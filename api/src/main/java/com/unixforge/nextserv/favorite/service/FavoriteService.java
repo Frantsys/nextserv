@@ -1,5 +1,7 @@
 package com.unixforge.nextserv.favorite.service;
 
+import com.unixforge.nextserv.shared.account.AccountData;
+import java.util.Collection;
 import com.unixforge.nextserv.favorite.repository.FavoriteRepository;
 import com.unixforge.nextserv.shared.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +18,7 @@ import java.util.UUID;
  */
 @Service
 @RequiredArgsConstructor
-public class FavoriteService {
+public class FavoriteService implements AccountData {
 
     private final FavoriteRepository repository;
 
@@ -38,6 +40,16 @@ public class FavoriteService {
 
     public void remove(UUID accountId, UUID establishmentId) {
         repository.delete(accountId, establishmentId);
+    }
+
+    /** Para locais que saíram do ar. */
+    public void removeEstablishments(Collection<UUID> establishmentIds) {
+        repository.deleteOfEstablishments(establishmentIds);
+    }
+
+    @Override
+    public void erase(UUID accountId) {
+        repository.deleteOfAccount(accountId);
     }
 
 }

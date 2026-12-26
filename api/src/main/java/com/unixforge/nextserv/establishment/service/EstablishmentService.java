@@ -78,7 +78,7 @@ public class EstablishmentService implements EstablishmentCatalog {
 
     /** Sem outros estabelecimentos para comparar nem localização: tags vazias e proximity_meters nulo. */
     public EstablishmentDetailsResponse findById(UUID id) {
-        return repository.findById(id)
+        return repository.findByIdAndRemovedAtIsNull(id)
                 .map(establishment -> {
                     List<WeeklyPeriod> hours = writer.findOpeningHours(List.of(id)).getOrDefault(id, List.of());
                     return new EstablishmentDetailsResponse(EstablishmentResponse.of(establishment, List.of(), null),
@@ -110,6 +110,13 @@ public class EstablishmentService implements EstablishmentCatalog {
     @Override
     public void lockForBooking(UUID establishmentId) {
         repository.lockForBooking(establishmentId);
+    }
+
+    @Override
+    public List<UUID> removeAllOf(UUID ownerId) {
+        List<UUID> ids = writer.removeAllOf(ownerId);
+        favoriteService.removeEstablishments(ids);
+        return ids;
     }
 
     @Override

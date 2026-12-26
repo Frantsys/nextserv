@@ -68,6 +68,8 @@ Use o alias `@/` nos imports, por exemplo `@/components/atoms/Button`.
 
 ## Cadastro de locais
 
+Em **Conta** (`/account`), quem entrou muda os dados pessoais, vê o histórico, cadastra a família para agendar por ela, desliga os lembretes, baixa os dados e exclui a conta.
+
 Em **Conta → Meus locais** (`/places`), quem entrou cadastra e edita os próprios locais: dados, endereço, posição no mapa, telefone, descrição, serviços e horário de funcionamento. O local aparece na busca assim que é salvo. Em **Agendamentos** (`/places/<id>/schedules`), o dono vê quem marcou, de hoje em diante, e pode cancelar com um motivo.
 
 ## Como rodar

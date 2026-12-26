@@ -31,7 +31,12 @@ public class Schedule {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    /** Nulo se a conta foi excluída. */
     private UUID accountId;
+
+    /** Alguém da família; nulo quando é a própria pessoa da conta. */
+    private UUID personId;
+    private String personName;
 
     private UUID establishmentId;
 
@@ -60,8 +65,10 @@ public class Schedule {
 
     private Instant remindedAt;
 
-    public Schedule(UUID accountId, BookableService service, LocalDateTime startsAt, Clock clock) {
+    public Schedule(UUID accountId, UUID personId, String personName, BookableService service, LocalDateTime startsAt, Clock clock) {
         this.accountId = accountId;
+        this.personId = personId;
+        this.personName = personName;
         this.establishmentId = service.establishment().id();
         this.serviceId = service.id();
         this.serviceName = service.name();
