@@ -31,6 +31,7 @@ export { default as Plus } from "lucide-react-native/icons/plus";
 export { default as Scissors } from "lucide-react-native/icons/scissors";
 export { default as Search } from "lucide-react-native/icons/search";
 export { default as SearchX } from "lucide-react-native/icons/search-x";
+export { default as SlidersHorizontal } from "lucide-react-native/icons/sliders-horizontal";
 export { default as Sparkles } from "lucide-react-native/icons/sparkles";
 export { default as Star } from "lucide-react-native/icons/star";
 export { default as Store } from "lucide-react-native/icons/store";

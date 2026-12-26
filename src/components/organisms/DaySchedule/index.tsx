@@ -17,13 +17,11 @@ import { Schedule } from "@/types";
 import { toDay } from "@/utils/dates";
 import { formatDay, formatTime, formatTimeRange } from "@/utils/format";
 import { duration, stagger } from "@/utils/motion";
+import { byStart, nextSchedule } from "@/utils/schedule";
 import { showToast } from "@/utils/toast";
 
 const describe = (schedule: Schedule) =>
     `${schedule.service.name}, ${schedule.establishment.displayName}. ${formatDay(schedule.day)}, ${formatTimeRange(schedule)}.`;
-
-const byStart = (a: Schedule, b: Schedule) =>
-    a.day.localeCompare(b.day) || formatTime(a.start_time).localeCompare(formatTime(b.start_time));
 
 const NO_ANSWER = "Sem resposta. Tente de novo em instantes.";
 // o diálogo some em 250 ms na web e, até lá, puxa o foco de volta
@@ -54,7 +52,7 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
     const [titleFocus, setTitleFocus] = useState(0);
 
     const items = (data ?? []).filter((schedule) => schedule.day === day).sort(byStart);
-    const next = (data ?? []).filter((schedule) => schedule.cancelable).sort(byStart)[0];
+    const next = nextSchedule(data ?? []);
 
     /** Fecha o diálogo ao terminar, antes de qualquer aviso, que ficaria atrás dele. Devolve o erro, se houver. */
     async function send(action: () => Promise<void>) {
@@ -145,7 +143,7 @@ export function DaySchedule({ day, agenda: { data, error, refreshing, retry, cha
                         },
                     } : day >= toDay(new Date()) && {
                         text: "Que tal marcar um horário?",
-                        action: { label: "Buscar serviços", onPress: () => router.navigate("/(tabs)/search") },
+                        action: { label: "Explorar serviços", onPress: () => router.navigate("/(tabs)/search") },
                     })}
                 />
             )}

@@ -1,17 +1,18 @@
 import { useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
-import { useRouter } from "expo-router";
-import { Heart, SearchX, Store } from "@/icons";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { Clock, Heart, LucideIcon, SearchX, SlidersHorizontal, Star, Store, X } from "@/icons";
 import { Button } from "@/components/atoms/Button";
 import { Chip } from "@/components/atoms/Chip";
 import { Txt } from "@/components/atoms/Txt";
 import { EmptyState } from "@/components/molecules/EmptyState";
+import { FilterDialog } from "@/components/molecules/FilterDialog";
 import { SearchControls } from "@/components/molecules/SearchControls";
 import { EstablishmentList } from "@/components/organisms/EstablishmentList";
 import { GuestDialog } from "@/components/organisms/GuestDialog";
 import { pinOf } from "@/components/organisms/Map/shared";
 import { MapLayout } from "@/components/templates/MapLayout";
-import { Bbox, useEstablishments } from "@/services/establishments";
+import { Bbox, Filters, useCategories, useEstablishments } from "@/services/establishments";
 import { useLocation } from "@/hooks/useLocation";
 import { useSignedIn } from "@/services/session";
 import { colors } from "@/theme";
@@ -27,6 +28,10 @@ export function SearchPage() {
     const [hoveredId, setHoveredId] = useState<string | null>(null);
     const [favoritesChip, setFavoritesChip] = useState(false);
     const [askLogin, setAskLogin] = useState(false);
+    const [filters, setFilters] = useState<Filters>({});
+    const [byRating, setByRating] = useState(false);
+    const [choosing, setChoosing] = useState(false);
+    const categories = useCategories();
     const { granted, coords, request } = useLocation();
     // área que a pessoa escolheu no mapa, e a que ela está vendo desde que o moveu
     const [area, setArea] = useState<Bbox | null>(null);
@@ -36,10 +41,24 @@ export function SearchPage() {
     const onlyFavorites = signedIn && favoritesChip;
     // não espera o GPS: a lista aparece sem distância e se atualiza quando a posição chega
     const search =
-        useEstablishments({ query, coords, favorites: onlyFavorites, area }, granted !== null);
+        useEstablishments({ query, coords, favorites: onlyFavorites, area, filters, byRating }, granted !== null);
     const { items, total, outdated, error } = search;
     const emptyArea = !!area && !error && items?.length === 0;
-    const chipColor = onlyFavorites ? colors.white["DEFAULT"] : colors.foreground["DEFAULT"];
+    const filterCount = Object.values(filters).filter((value) => value !== undefined).length;
+
+    // o atalho do Início que trouxe a pessoa; "at" muda a cada toque
+    const shortcut = useLocalSearchParams<{ query?: string; category?: string; favorites?: string; sort?: string; at?: string }>();
+    const [applied, setApplied] = useState<string>();
+    if (shortcut.at !== applied) {
+        setApplied(shortcut.at);
+        setText(shortcut.query ?? "");
+        setQuery(shortcut.query ?? "");
+        setFilters(shortcut.category ? { category: shortcut.category } : {});
+        setFavoritesChip(shortcut.favorites === "true");
+        setByRating(shortcut.sort === "rating");
+        setArea(null);
+        setSeen(null);
+    }
 
     useEffect(() => {
         const timer = setTimeout(() => setQuery(text.trim()), DEBOUNCE_MS);
@@ -78,28 +97,59 @@ export function SearchPage() {
                 hasTabBar
                 controls={<SearchControls value={text} onChange={setText} onLocate={locate} />}
             >
-                <View style={styles.titleRow}>
-                    <View accessibilityLiveRegion="polite" style={[styles.title, outdated && styles.outdated]}>
-                        {total > 0 && (
-                            <Txt variant="h1" level={1}>{total} {total === 1 ? "resultado" : "resultados"}</Txt>
-                        )}
-                    </View>
-                    <Chip
+                <View accessibilityLiveRegion="polite" style={outdated && styles.outdated}>
+                    {total > 0 && (
+                        <Txt variant="h1" level={1}>{total} {total === 1 ? "resultado" : "resultados"}</Txt>
+                    )}
+                </View>
+                <View style={styles.chips}>
+                    <FilterChip
+                        icon={SlidersHorizontal}
+                        label={filterCount > 0 ? `Filtros (${filterCount})` : "Filtros"}
+                        accessibilityLabel={filterCount > 0 ? `Filtros, ${filterCount} em uso` : "Filtros"}
+                        onPress={() => setChoosing(true)}
+                    />
+                    <FilterChip
+                        icon={Clock}
+                        label="Aberto agora"
+                        selected={!!filters.openNow}
+                        onPress={() => setFilters({ ...filters, openNow: filters.openNow ? undefined : true })}
+                    />
+                    <FilterChip
+                        icon={Heart}
+                        label="Favoritos"
+                        accessibilityLabel="Mostrar só favoritos"
                         selected={onlyFavorites}
                         onPress={() => (signedIn ? setFavoritesChip(!favoritesChip) : setAskLogin(true))}
-                        accessibilityLabel="Mostrar só favoritos"
-                        style={styles.chip}
-                    >
-                        <Heart size={20} color={chipColor} fill={onlyFavorites ? chipColor : "none"} />
-                        <Txt variant="label" color={chipColor}>Favoritos</Txt>
-                    </Chip>
+                    />
+                    {/* o que veio de um atalho fica à vista, para poder ser desfeito */}
+                    {filters.category && (
+                        <FilterChip
+                            icon={X}
+                            label={filters.category}
+                            accessibilityLabel={`Remover o filtro ${filters.category}`}
+                            selected
+                            onPress={() => setFilters({ ...filters, category: undefined })}
+                        />
+                    )}
+                    {byRating && (
+                        <FilterChip icon={Star} label="Maior nota" accessibilityLabel="Ordenar pela maior nota" selected onPress={() => setByRating(false)} />
+                    )}
                 </View>
                 {area && !emptyArea && <Button variant="text" label="Buscar em todo lugar" onPress={searchEverywhere} />}
                 <EstablishmentList
                     search={search}
                     onHover={setHoveredId}
                     level={1}
-                    empty={area ? (
+                    empty={filterCount > 0 ? (
+                        <EmptyState
+                            icon={SearchX}
+                            level={1}
+                            title="Nenhum local com esses filtros"
+                            text="Tire um filtro para ver mais opções."
+                            action={{ label: "Limpar filtros", onPress: () => setFilters({}) }}
+                        />
+                    ) : area ? (
                         <EmptyState
                             icon={SearchX}
                             level={1}
@@ -136,6 +186,16 @@ export function SearchPage() {
                     )}
                 />
             </MapLayout>
+            <FilterDialog
+                visible={choosing}
+                filters={filters}
+                categories={categories.data ?? []}
+                onApply={(chosen) => {
+                    setFilters(chosen);
+                    setChoosing(false);
+                }}
+                onClose={() => setChoosing(false)}
+            />
             <GuestDialog
                 visible={askLogin}
                 title="Entre para ver seus favoritos"
@@ -147,17 +207,26 @@ export function SearchPage() {
     );
 }
 
+type FilterChipProps = { icon: LucideIcon; label: string; accessibilityLabel?: string; selected?: boolean; onPress: () => void };
+
+function FilterChip({ icon: Icon, label, accessibilityLabel = label, selected = false, onPress }: FilterChipProps) {
+    const color = selected ? colors.white["DEFAULT"] : colors.foreground["DEFAULT"];
+    return (
+        <Chip selected={selected} onPress={onPress} accessibilityLabel={accessibilityLabel} style={styles.chip}>
+            <Icon size={20} color={color} />
+            <Txt variant="label" color={color}>{label}</Txt>
+        </Chip>
+    );
+}
+
 const styles = StyleSheet.create({
-    titleRow: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-    },
-    title: {
-        flex: 1,
-    },
     outdated: {
         opacity: 0.6,
+    },
+    chips: {
+        flexDirection: "row",
+        flexWrap: "wrap",
+        gap: 8,
     },
     chip: {
         height: 44,

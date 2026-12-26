@@ -2,7 +2,7 @@ import { useState } from "react";
 import { request, requestPage } from "@/services/api";
 import { Coords } from "@/hooks/useLocation";
 import { useToken } from "@/services/session";
-import { EstablishmentSearchResultDto } from "@/types";
+import { Category, EstablishmentSearchResultDto } from "@/types";
 import { DEFAULT_CITY } from "@/utils/city";
 import { useQuery } from "@/hooks/useQuery";
 
@@ -10,6 +10,17 @@ const PAGE_SIZE = 20;
 
 /** Área do mapa: oeste, sul, leste, norte. */
 export type Bbox = [number, number, number, number];
+
+/** Sem valor, não filtra. */
+export type Filters = {
+    category?: string
+    /** Verdadeiro ou ausente. */
+    openNow?: boolean
+    maxPrice?: number
+    minRating?: number
+}
+
+const NO_FILTERS: Filters = {};
 
 type Search = {
     query?: string
@@ -19,6 +30,9 @@ type Search = {
     favorites?: boolean
     /** Só os locais dentro da área. */
     area?: Bbox | null
+    filters?: Filters
+    /** Da maior nota à menor, e não pela distância. */
+    byRating?: boolean
 }
 
 /** A distância até o centro da cidade não é a distância até a pessoa. */
@@ -26,13 +40,13 @@ const withoutDistance = (item: EstablishmentSearchResultDto): EstablishmentSearc
     ({ ...item, proximity_meters: null, tags: item.tags.filter((tag) => tag !== "closer") });
 
 /** Busca paginada. Com `ready` falso, espera (a localização, por exemplo). */
-export function useEstablishments({ query = "", coords, favorites = false, area = null }: Search, ready = true) {
+export function useEstablishments({ query = "", coords, favorites = false, area = null, filters = NO_FILTERS, byRating = false }: Search, ready = true) {
     // só na key: a lista atual fica na tela enquanto a nova posição refaz a busca
     const { lat, lng } = coords ?? DEFAULT_CITY;
     const position = `${lat} ${lng} ${coords !== null}`;
     // na key: se a sessão termina, a API recusa a busca e é preciso refazê-la sem o token
     const token = useToken();
-    const scope = JSON.stringify([favorites && token, area]);
+    const scope = JSON.stringify([favorites && token, area, filters, byRating]);
     // o texto muda a cada letra: fica fora do scope, para a lista não piscar, mas volta à primeira página
     const listing = JSON.stringify([query, scope]);
     const [more, setMore] = useState({ listing, pages: 1 });
@@ -41,7 +55,8 @@ export function useEstablishments({ query = "", coords, favorites = false, area 
     const { data, loading, error, ...rest } = useQuery(ready ? `${listing} ${pages} ${position} ${token}` : null, async () => {
         const results = await Promise.all(Array.from({ length: pages }, (_, page) =>
             requestPage<EstablishmentSearchResultDto>("/establishments", {
-                query: query || undefined, lat, lng, favorites: favorites || undefined, bbox: area?.join(), page, size: PAGE_SIZE,
+                query: query || undefined, lat, lng, favorites: favorites || undefined, bbox: area?.join(),
+                ...filters, sort: byRating ? "rating" : undefined, page, size: PAGE_SIZE,
             })));
         const items = results.flatMap((page) => page.items);
         return { query, items: coords ? items : items.map(withoutDistance), total: results[0].total };
@@ -62,6 +77,9 @@ export function useEstablishments({ query = "", coords, favorites = false, area 
         loadMore: () => setMore({ listing, pages: pages + 1 }),
     };
 }
+
+/** As categorias em uso, da que tem mais locais à que tem menos. */
+export const useCategories = () => useQuery("categories", () => request<Category[]>("/establishments/categories"));
 
 export function useEstablishment(id: string) {
     return useQuery(`${id} ${useToken()}`, () => request<EstablishmentSearchResultDto>(`/establishments/${encodeURIComponent(id)}`), id);

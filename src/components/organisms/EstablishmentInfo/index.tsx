@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Linking, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Heart, MapPin, Navigation, Star } from "@/icons";
 import { Button } from "@/components/atoms/Button";
@@ -17,6 +17,7 @@ import { colors, typography } from "@/theme";
 import { EstablishmentSearchResultDto } from "@/types";
 import { categoryIcon } from "@/utils/category";
 import { formatAddress, formatRating } from "@/utils/format";
+import { openRoute } from "@/utils/route";
 import { useDesktop } from "@/hooks/useDesktop";
 import { showToast } from "@/utils/toast";
 
@@ -39,11 +40,6 @@ export function EstablishmentInfo({ item, favoriteIds: [favorites, setFavorites]
     // o que a pessoa acabou de tocar, enquanto a API não responde
     const [saving, setSaving] = useState<boolean | null>(null);
     const favorite = saving ?? favorites.includes(id);
-
-    // abre o aplicativo de mapas, se houver, ou o navegador
-    const openRoute = () => Linking.openURL(
-        `https://www.google.com/maps/dir/?api=1&destination=${item.latitude},${item.longitude}`,
-    ).catch(() => showToast("error", "Não foi possível abrir a rota."));
 
     async function toggleFavorite() {
         if (!signedIn) return setAskLogin(true);
@@ -89,7 +85,7 @@ export function EstablishmentInfo({ item, favoriteIds: [favorites, setFavorites]
                 <MapPin size={20} color={subtle} />
                 <Txt color={subtle} style={styles.main}>{formatAddress(item.address)}, {item.address.city}</Txt>
             </View>
-            <Button variant="outline" label="Como chegar" icon={<Navigation size={20} color={colors.foreground["DEFAULT"]} />} onPress={openRoute} />
+            <Button variant="outline" label="Como chegar" icon={<Navigation size={20} color={colors.foreground["DEFAULT"]} />} onPress={() => openRoute(item)} />
             <View style={styles.divider}><Divider /></View>
             <Txt variant="h2" level={2}>Serviços</Txt>
             {item.services.length === 0 && <Txt color={subtle}>Nenhum serviço disponível no momento.</Txt>}

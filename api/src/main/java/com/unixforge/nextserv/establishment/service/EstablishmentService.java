@@ -4,6 +4,7 @@ import com.unixforge.nextserv.establishment.BookableService;
 import com.unixforge.nextserv.establishment.EstablishmentCatalog;
 import com.unixforge.nextserv.establishment.EstablishmentSummary;
 import com.unixforge.nextserv.establishment.OpeningPeriod;
+import com.unixforge.nextserv.establishment.dto.CategoryResponse;
 import com.unixforge.nextserv.establishment.dto.EstablishmentResponse;
 import com.unixforge.nextserv.establishment.model.Establishment;
 import com.unixforge.nextserv.establishment.repository.EstablishmentRepository;
@@ -14,7 +15,10 @@ import com.unixforge.nextserv.shared.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -32,18 +36,25 @@ public class EstablishmentService implements EstablishmentCatalog {
     private final EstablishmentSearch search;
     private final EstablishmentRepository repository;
     private final FavoriteService favoriteService;
+    private final Clock clock;
 
     public record Page(long total, List<EstablishmentResponse> items) {}
 
+    /** O que a pessoa escolheu; nulo não filtra. */
+    public record Filters(String category, boolean openNow, BigDecimal maxPrice, BigDecimal minRating, boolean byRating) {}
+
     /** {@code favoritesOf} limita a busca aos favoritos dessa conta; nulo não filtra. */
-    public Page search(String query, Double lat, Double lng, double[] bbox, UUID favoritesOf, int page, int size) {
+    public Page search(String query, Double lat, Double lng, double[] bbox, UUID favoritesOf, Filters filters, int page, int size) {
         if ((lat == null) != (lng == null)) {
             throw new BusinessException("Informe lat e lng juntos");
         }
 
         List<UUID> favoriteIds = favoritesOf == null ? null : favoriteService.findEstablishmentIds(favoritesOf);
-        EstablishmentSearch.Result result =
-                search.search(query.strip(), lat, lng, bbox, favoriteIds, page, Math.min(size, MAX_SIZE));
+        String category = filters.category() == null || filters.category().isBlank() ? null : filters.category().strip();
+        EstablishmentSearch.Result result = search.search(query.strip(), lat, lng, bbox, favoriteIds,
+                new EstablishmentSearch.Filters(category, filters.openNow() ? LocalDateTime.now(clock) : null,
+                        filters.maxPrice(), filters.minRating()),
+                filters.byRating(), page, Math.min(size, MAX_SIZE));
 
         Map<UUID, Establishment> establishments = repository
                 .findByIdIn(result.hits().stream().map(EstablishmentSearch.Hit::id).toList()).stream()
@@ -52,6 +63,12 @@ public class EstablishmentService implements EstablishmentCatalog {
         return new Page(result.total(), result.hits().stream()
                 .map(hit -> EstablishmentResponse.of(establishments.get(hit.id()), hit.tags(), hit.proximityMeters()))
                 .toList());
+    }
+
+    public List<CategoryResponse> categories() {
+        return search.categories().stream()
+                .map(category -> new CategoryResponse(category.name(), category.count()))
+                .toList();
     }
 
     /** Sem outros estabelecimentos para comparar nem localização: tags vazias e proximity_meters nulo. */

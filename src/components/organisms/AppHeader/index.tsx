@@ -7,13 +7,13 @@ import { useSignedIn } from "@/services/session";
 import { colors } from "@/theme";
 import { slideTabs } from "@/utils/tabTransition";
 import { usePathname, useRouter } from "expo-router";
-import { CalendarDays, House, Search } from "@/icons";
+import { CalendarDays, House, Map } from "@/icons";
 import { StyleSheet, View } from "react-native";
 
 const ITEMS = [
     { path: "home", href: "/(tabs)/home", label: "Início", icon: House, main: false },
     { path: "schedule", href: "/(tabs)/schedule", label: "Agenda", icon: CalendarDays, main: true },
-    { path: "search", href: "/(tabs)/search", label: "Busca", icon: Search, main: false },
+    { path: "search", href: "/(tabs)/search", label: "Explorar", icon: Map, main: false },
 ] as const;
 
 type NavItemProps = { item: typeof ITEMS[number]; active: boolean; onPress: () => void };

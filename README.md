@@ -21,7 +21,7 @@ App mobile e web para encontrar estabelecimentos próximos e agendar serviços. 
 | `/account` | Conta: dados, trocar senha e sair |
 | `/home` | Início: locais próximos |
 | `/schedule` | Agenda: calendário do mês e agendamentos do dia |
-| `/search` | Busca de serviços e locais |
+| `/search` | Explorar: mapa, busca e filtros |
 | `/establishment/[id]` | Detalhes do local; com `?service=`, abre o agendamento |
 | qualquer outra | Página não encontrada |
 

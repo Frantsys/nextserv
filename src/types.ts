@@ -8,6 +8,12 @@ export interface Address {
     zipCode: string
 }
 
+/** Uma categoria em uso e quantos locais ela tem. */
+export interface Category {
+    name: string
+    count: number
+}
+
 export type TagType = "closer" | "best_price" | "best_rating"
 
 export type ScheduleState = "pending" | "done"

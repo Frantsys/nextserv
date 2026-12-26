@@ -30,7 +30,7 @@ SplashScreen.preventAutoHideAsync();
 const TITLES: Record<string, string> = {
   "/home": "Início",
   "/schedule": "Agenda",
-  "/search": "Busca",
+  "/search": "Explorar",
   "/login": "Entrar",
   "/signup": "Criar conta",
   "/forgot-password": "Criar nova senha",

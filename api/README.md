@@ -79,7 +79,8 @@ Prefixo `/v1/api`.
 | `GET /auth/google/start?redirect_uri=&code_challenge=` | público | Leva o navegador ao Google |
 | `GET /auth/google/callback` | público | Volta do Google; leva a `redirect_uri` com `code` ou `error` |
 | `POST /auth/google/token` | público | Troca `{code, code_verifier}` pelo token |
-| `GET /establishments?query=&lat=&lng=&bbox=&favorites=&page=&size=` | público (`favorites=true` exige token) | Busca paginada; total em `X-Total-Count` |
+| `GET /establishments?query=&lat=&lng=&bbox=&favorites=&category=&openNow=&maxPrice=&minRating=&sort=&page=&size=` | público (`favorites=true` exige token) | Busca paginada; total em `X-Total-Count` |
+| `GET /establishments/categories` | público | Categorias em uso, com `name` e `count`, da que tem mais locais à que tem menos |
 | `GET /establishments/{id}` | público | Detalhes |
 | `GET /establishments/{id}/availability?serviceId=` | público | Horários dos próximos 7 dias |
 | `GET /my/establishments` | token | Locais cadastrados pela conta, do mais novo ao mais antigo |
@@ -104,6 +105,7 @@ Todo erro tem o mesmo formato:
 ## Regras que o cliente precisa conhecer
 
 - **Área do mapa**: `bbox=minLng,minLat,maxLng,maxLat` limita a busca à área visível e combina com os outros filtros. `lat` e `lng` são sempre a posição da pessoa, nunca o centro do mapa.
+- **Filtros da busca** combinam entre si: `category` é a categoria inteira, sem diferenciar acento nem maiúscula; `openNow=true`, só quem está atendendo agora; `maxPrice`, quem tem algum serviço até esse preço; `minRating`, de 1 a 5, só entre os avaliados. `sort=rating` ordena da maior nota à menor, com os sem avaliação no fim; sem ele, vale a distância ou, sem localização, o nome.
 - **`proximity_meters`** é `null` quando a busca não traz `lat` e `lng`, e sempre em `GET /establishments/{id}`.
 - **Tags** comparam todo o resultado filtrado, não só a página, e só existem com 2 ou mais estabelecimentos: `closer` (menor distância, exige localização), `best_price` (serviço mais barato) e `best_rating` (maior nota, só entre os avaliados). Cada uma vai para um único estabelecimento; no empate, o de menor id.
 - **`rating`** é a média das avaliações, com uma casa decimal, e é `null` quando `rating_count` é 0.

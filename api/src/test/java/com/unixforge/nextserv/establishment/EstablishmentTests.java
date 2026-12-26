@@ -19,6 +19,10 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -69,6 +73,9 @@ class EstablishmentTests extends IntegrationTest {
 
     @Autowired
     private EstablishmentCatalog catalog;
+
+    @Autowired
+    private Clock clock;
 
     @Autowired
     private EntityManagerFactory entityManagerFactory;
@@ -303,6 +310,68 @@ class EstablishmentTests extends IntegrationTest {
                 "clinica");
         expectSlugs(mvc.perform(get(PATH).param("favorites", "true").header("Authorization", bearer(bia))));
         mvc.perform(get(PATH).header("Authorization", bearer(ana))).andExpect(jsonPath("$", hasSize(4)));
+    }
+
+    @Test
+    void filtersCombineAndTagsCompareOnlyWhatIsLeft() throws Exception {
+        expectSlugs(search("category", " SAUDE "), "clinica");
+        expectSlugs(search("category", "Saú"));
+        expectSlugs(search("category", ""), "barbearia", "clinica", "pet-shop", "salao");
+        expectSlugs(search("maxPrice", "40"), "barbearia", "salao").andExpect(jsonPath("$[1].tags", contains("best_price")));
+        expectSlugs(search("minRating", "4.7"), "barbearia", "clinica").andExpect(header().string("X-Total-Count", "2"));
+        expectSlugs(search("minRating", "4.7", "maxPrice", "40", "category", "barbearia", "query", "corte"), "barbearia");
+
+        // Serviço removido não conta, e quem não tem avaliações não tem nota
+        jdbc.update("UPDATE services SET removed_at = now() WHERE establishment_id = ?", BARBEARIA);
+        expectSlugs(search("maxPrice", "40"), "salao");
+        jdbc.update("UPDATE establishments SET rating_sum = 0, rating_count = 0 WHERE id = ?", BARBEARIA);
+        expectSlugs(search("minRating", "1"), "clinica", "pet-shop", "salao");
+    }
+
+    @Test
+    void openNowFollowsTheOpeningHoursOfTheMoment() throws Exception {
+        LocalDateTime now = LocalDateTime.now(clock);
+        int today = now.getDayOfWeek().getValue();
+        String time = now.format(DateTimeFormatter.ofPattern("HH:mm:ss"));
+
+        expectSlugs(search("openNow", "true"));
+
+        // 24:00 vale até a virada; a Clínica só abre amanhã
+        insertOpeningHours(BARBEARIA, today, "00:00", "24:00");
+        insertOpeningHours(CLINICA, today % 7 + 1, "00:00", "24:00");
+        expectSlugs(search("openNow", "true"), "barbearia");
+        expectSlugs(search("openNow", "false"), "barbearia", "clinica", "pet-shop", "salao");
+
+        // Fechou neste instante
+        if (now.toLocalTime().isAfter(LocalTime.of(0, 1))) {
+            jdbc.update("UPDATE opening_hours SET closes_at = ?::time WHERE establishment_id = ?", time, BARBEARIA);
+            expectSlugs(search("openNow", "true"));
+        }
+    }
+
+    @Test
+    void sortsByRatingWithTheUnratedLast() throws Exception {
+        jdbc.update("UPDATE establishments SET rating_sum = 0, rating_count = 0 WHERE id = ?", BARBEARIA);
+
+        expectSlugs(search("sort", "rating"), "clinica", "salao", "pet-shop", "barbearia");
+        expectSlugs(near("sort", "rating"), "clinica", "salao", "pet-shop", "barbearia");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"maxPrice, -1", "maxPrice, x", "minRating, 0", "minRating, 5.1", "sort, name", "openNow, x"})
+    void rejectsInvalidFilters(String name, String value) throws Exception {
+        search(name, value).andExpect(status().isBadRequest()).andExpect(jsonPath("$.fields." + name).isString());
+    }
+
+    @Test
+    void categoriesGroupSpellingsAndComeByNumberOfPlaces() throws Exception {
+        for (String category : List.of("Saúde", "saude")) {
+            jdbc.update("UPDATE establishments SET category = ? WHERE id = ?", category, insertEstablishment("extra-" + category.length() + category.charAt(0)));
+        }
+
+        mvc.perform(get(PATH + "/categories")).andExpect(status().isOk()).andExpect(content().json("""
+                [{"name": "Saúde", "count": 3}, {"name": "Barbearia", "count": 1}, {"name": "Pet", "count": 1}, {"name": "Salão", "count": 1}]
+                """, JsonCompareMode.STRICT));
     }
 
     // E10
