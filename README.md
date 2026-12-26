@@ -19,10 +19,12 @@ App mobile e web para encontrar estabelecimentos próximos e agendar serviços. 
 | `/forgot-password` | Recuperar ou trocar a senha, com código por email |
 | `/google` | Conclui o login com Google |
 | `/account` | Conta: dados, trocar senha e sair |
-| `/home` | Início: locais próximos |
+| `/home` | Início: próximo horário, atalhos, serviços públicos e telefones de emergência |
 | `/schedule` | Agenda: calendário do mês e agendamentos do dia |
-| `/search` | Explorar: mapa, busca e filtros |
+| `/search` | Explorar: mapa, busca e filtros, de negócios ou de serviços públicos |
 | `/establishment/[id]` | Detalhes do local; com `?service=`, abre o agendamento |
+| `/public/[id]` | Órgão público: endereço, contato, horário e rota |
+| `/public/guides` e `/public/guides/[id]` | Guias "Como fazer": documentos, custo e onde ir |
 | qualquer outra | Página não encontrada |
 
 `/home`, `/schedule` e `/search` ficam em `src/app/(tabs)`. A navegação é a `TabBar` no celular e o `AppHeader` a partir de 1024 px de largura.
@@ -96,6 +98,8 @@ A versão web só funciona nas origens que a API libera em `CORS_ALLOWED_ORIGINS
 
 `src/components/organisms/Map` tem uma versão para a web (`index.web.tsx`, com `maplibre-gl`) e outra para Android e iOS (`index.tsx`, com `@maplibre/maplibre-react-native`). O `npm install` copia o worker do mapa para `public/maplibre`, que não é versionada.
 
+Na web, Explorar e as páginas de local e de órgão usam **um mapa só**, que passa de uma tela para a outra (`keepView`): abrir um local não baixa nem desenha o mapa de novo.
+
 Para usar outro estilo ou servidor de mapas, defina `EXPO_PUBLIC_MAP_STYLE_URL` com o endereço de um estilo MapLibre. Os créditos que aparecem no canto do mapa são exigidos pela licença dos dados e não podem ser removidos.
 
 ### Projeto inteiro com Docker
@@ -166,5 +170,5 @@ A pasta `android/` é gerada pelo Expo (`npx expo prebuild`) e não é versionad
 ## Pendências conhecidas
 
 - `gray-map.png`, `splash.png` e `map-background.svg`, em `assets/nextserv`, não são mais usados e podem ser apagados. Os dois primeiros têm marca d'água do Adobe Stock.
-- Não há tela para o dono cadastrar o local, os serviços e os horários: eles entram direto no banco.
+- Os órgãos públicos e os guias são só de Patos e atualizados à mão, por migração (veja [api/README.md](api/README.md)). Alguns estão sem telefone, horário ou posição no mapa.
 - O login com Google e a recuperação de senha só aparecem no app quando a API está configurada para eles (veja [api/README.md](api/README.md)).

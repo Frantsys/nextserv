@@ -69,7 +69,9 @@ public class SecurityConfig {
                                 "/v1/api/establishments",
                                 "/v1/api/establishments/{id}",
                                 "/v1/api/establishments/{id}/availability",
-                                "/v1/api/establishments/{id}/reviews").permitAll()
+                                "/v1/api/establishments/{id}/reviews",
+                                "/v1/api/public-places/**",
+                                "/v1/api/public-guides").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/v3/api-docs.yaml").permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         // Demais rotas: /auth/me/**, /people/**, /favorites/**, /my/establishments/**, /schedules/**

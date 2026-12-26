@@ -28,18 +28,21 @@ type MapLayoutProps = Omit<MapProps, "cover" | "keepView"> & {
     children: ReactNode
     /** Segundo painel no desktop. No mobile cobre a tela toda. */
     aside?: ReactNode
+    /** O que o painel mostra: ao mudar, o conteúdo novo começa do topo. */
+    contentKey?: string
     /** Espaço no fim da lista para a navegação inferior. */
     hasTabBar?: boolean
 }
 
-export function MapLayout({ mapHeight, controls, mapAction, children, aside, hasTabBar = false, ...map }: MapLayoutProps) {
+export function MapLayout({ mapHeight, controls, mapAction, children, aside, contentKey, hasTabBar = false, ...map }: MapLayoutProps) {
     const desktop = useDesktop();
     const insets = useSafeAreaInsets();
     const { width, height } = useWindowDimensions();
     const [expanded, setExpanded] = useState(false);
     const sheet = useRef<View>(null);
     const reduced = useReducedMotion();
-    const enter = hasTabBar ? {} : pageEnter("rise"); // entre as abas, a tela toda desliza (utils/tabTransition)
+    // o mapa e o painel continuam no lugar, e só o conteúdo muda. Entre as abas, a tela toda desliza (utils/tabTransition)
+    const enter = hasTabBar ? {} : pageEnter("fade");
 
     // fora da tela, a lista não recebe o Tab nem é lida. No aparelho, valem as props da folha
     useEffect(() => {
@@ -55,11 +58,10 @@ export function MapLayout({ mapHeight, controls, mapAction, children, aside, has
                 <Map {...map} keepView cover={{ top: 0, right: 0, bottom: 0, left }} />
                 {mapAction && <Appear style={[styles.mapAction, { top: GAP, left }]}>{mapAction}</Appear>}
                 <View style={styles.panels}>
-                    {/* com o segundo painel, só ele se move: este já estava na tela */}
-                    <View style={styles.panel} {...(!aside && enter)}>
-                        <ScrollView style={styles.scroll} contentContainerStyle={styles.panelContent} keyboardShouldPersistTaps="handled">
+                    <View style={styles.panel}>
+                        <ScrollView key={contentKey} style={styles.scroll} contentContainerStyle={styles.panelContent} keyboardShouldPersistTaps="handled">
                             {controls}
-                            {children}
+                            <View style={styles.panelItems} {...enter}>{children}</View>
                         </ScrollView>
                     </View>
                     {aside && <View style={styles.panel} {...pageEnter("side")}>{aside}</View>}
@@ -105,13 +107,13 @@ export function MapLayout({ mapHeight, controls, mapAction, children, aside, has
                     style={styles.sheet}
                     accessibilityElementsHidden={expanded}
                     importantForAccessibility={expanded ? "no-hide-descendants" : "auto"}
-                    {...enter}
                 >
                     <ScrollView
+                        key={contentKey}
                         contentContainerStyle={[styles.sheetContent, { paddingBottom: hasTabBar ? insets.bottom + 120 : insets.bottom + 24 }]}
                         keyboardShouldPersistTaps="handled"
                     >
-                        {children}
+                        <View style={styles.sheetItems} {...enter}>{children}</View>
                     </ScrollView>
                 </View>
             </Animated.View>
@@ -164,6 +166,9 @@ const styles = StyleSheet.create({
         gap: 16,
         padding: 24,
     },
+    panelItems: {
+        gap: 16,
+    },
     controls: {
         position: "absolute",
         left: 24,
@@ -183,8 +188,10 @@ const styles = StyleSheet.create({
         boxShadow: shadows.sheet,
         overflow: "hidden",
     },
-    sheetContent: {
+    sheetItems: {
         gap: 12,
+    },
+    sheetContent: {
         paddingTop: 16,
         paddingHorizontal: 24,
     },

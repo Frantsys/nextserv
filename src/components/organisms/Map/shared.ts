@@ -1,12 +1,19 @@
 import { Bbox } from "@/services/establishments";
 import { Coords } from "@/hooks/useLocation";
-import { EstablishmentSearchResultDto } from "@/types";
+import { EstablishmentSearchResultDto, PublicPlace } from "@/types";
 import { DEFAULT_CITY } from "@/utils/city";
+import { positionOf } from "@/utils/publicPlace";
 
 export type MapPin = Coords & { id: string; name: string; selected?: boolean };
 
 export const pinOf = ({ id, displayName, latitude, longitude }: EstablishmentSearchResultDto, selected = false): MapPin =>
     ({ id, name: displayName, lat: latitude, lng: longitude, selected });
+
+/** Os pinos dos órgãos públicos; os que não têm posição ficam só na lista. */
+export const publicPinsOf = (places: PublicPlace[], selectedId?: string | null): MapPin[] => places.flatMap((place) => {
+    const position = positionOf(place);
+    return position ? [{ id: place.id, name: place.name, ...position, selected: place.id === selectedId }] : [];
+});
 
 /** Quanto de cada lado do mapa fica embaixo de painéis, em pontos. */
 export type Cover = { top: number; right: number; bottom: number; left: number };
@@ -56,7 +63,7 @@ export const CITY: Bbox = [
 ];
 export const CITY_FRAME = CITY.join();
 
-/** Onde o último mapa com `keepView` parou. */
+/** No aparelho, onde o último mapa com `keepView` parou. Na web, essas telas usam o mesmo mapa. */
 export const lastView: { current: { center: [number, number]; zoom: number } | null } = { current: null };
 
 const isNear = (a: Coords, b: Coords) => Math.abs(a.lat - b.lat) < NEAR_DEGREES && Math.abs(a.lng - b.lng) < NEAR_DEGREES;

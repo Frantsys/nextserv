@@ -63,6 +63,9 @@ export interface EstablishmentDetails extends EstablishmentSearchResultDto {
     open_now: boolean
 }
 
+/** O que já se sabe do local enquanto os detalhes não chegam. */
+export type EstablishmentPreview = EstablishmentSearchResultDto & Partial<EstablishmentDetails>;
+
 /** Avaliação com comentário; `author` é só o primeiro nome. */
 export interface Review {
     id: string
@@ -148,4 +151,37 @@ export interface Place {
     /** `id` nulo: serviço novo. */
     services: { id: string | null; name: string; price: number; duration_minutes: number }[]
     opening_hours: OpeningHours[]
+}
+
+export type PublicPlaceType = "clinic" | "health" | "social" | "documents" | "justice" | "safety" | "citizen";
+
+/** Órgão público. Nulo é o que a fonte não informa. */
+export interface PublicPlace {
+    id: string
+    type: PublicPlaceType
+    name: string
+    address: string | null
+    /** Só os números; pode ser curto, como "135". */
+    phone: string | null
+    whatsapp: string | null
+    hours: string | null
+    /** Latitude e longitude vêm juntas, ou nenhuma. */
+    latitude: number | null
+    longitude: number | null
+    services: string[]
+    note: string | null
+    source: string
+    checked_on: string
+}
+
+/** Guia "Como fazer". */
+export interface PublicGuide {
+    id: string
+    title: string
+    audience: string
+    documents: string[]
+    cost: string
+    steps: string
+    source: string
+    checked_on: string
 }

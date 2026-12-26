@@ -26,6 +26,7 @@ const ENTER = `
 @keyframes pin { from { transform: scale(0.7); } }
 @keyframes fade { from { opacity: 0; } }
 [data-enter] { animation: 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+[data-enter="fade"] { animation-name: fade; }
 [data-enter="rise"] { animation-name: rise; }
 [data-enter="side"] { animation-name: side; }
 [data-enter="drop"] { animation-name: drop; animation-duration: 420ms; }

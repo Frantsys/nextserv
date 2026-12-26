@@ -22,21 +22,23 @@ export function EstablishmentPage() {
     const router = useRouter();
     const desktop = useDesktop();
     const { id, service: serviceId, day, time, move } = useLocalSearchParams<ReturnParams & { id: string; move?: string }>();
-    const { data, error, retry } = useEstablishment(id);
+    const { data, item: preview, error, retry } = useEstablishment(id);
     const favoriteIds = useFavoriteIds();
     const { coords } = useLocation();
     // 400 é um id malformado, vindo de um link
     const notFound = error?.status === 404 || error?.status === 400;
-    const item = notFound ? undefined : data;
+    const item = notFound ? undefined : preview;
     const agenda = useSchedules();
     const moving = agenda.data?.find((schedule) => schedule.id === move && schedule.cancelable && schedule.establishment.id === id);
     // o serviço marcado pode ter saído do local
     const service = moving?.service ?? item?.services.find((s) => s.id === serviceId);
 
-    // os vizinhos do último local aberto: continuam no mapa enquanto o próximo carrega
-    const [center, setCenter] = useState<Coords | null>(null);
-    if (item && (item.latitude !== center?.lat || item.longitude !== center.lng)) setCenter({ lat: item.latitude, lng: item.longitude });
-    const nearby = useEstablishments({ coords: center }, center !== null);
+    // os vizinhos do último local aberto, da mesma categoria: continuam no mapa enquanto o próximo carrega
+    const [center, setCenter] = useState<Coords & { category: string } | null>(null);
+    if (item && (item.latitude !== center?.lat || item.longitude !== center.lng || item.category !== center.category)) {
+        setCenter({ lat: item.latitude, lng: item.longitude, category: item.category });
+    }
+    const nearby = useEstablishments({ coords: center, filters: { category: center?.category } }, center !== null);
     const pins = (nearby.items ?? []).map((other) => pinOf(other, other.id === id));
     if (item && !pins.some((pin) => pin.selected)) pins.push(pinOf(item, true));
     const focus = notFound ? undefined : pins.find((pin) => pin.selected);
@@ -66,6 +68,7 @@ export function EstablishmentPage() {
                 onPinPress={select}
                 you={coords}
                 mapHeight={320}
+                contentKey={id}
                 controls={
                     <View style={styles.back}>
                         <IconButton icon={ChevronLeft} label="Voltar" onPress={back} />
@@ -84,7 +87,10 @@ export function EstablishmentPage() {
                         action={{ label: "Voltar ao início", onPress: goHome }}
                     />
                 ) : item ? (
-                    <EstablishmentInfo item={item} favoriteIds={favoriteIds} serviceId={service?.id} />
+                    <>
+                        {error && !data && <LoadError error={error} onRetry={retry} compact />}
+                        <EstablishmentInfo item={item} favoriteIds={favoriteIds} serviceId={service?.id} />
+                    </>
                 ) : error ? (
                     <LoadError error={error} onRetry={retry} level={1} />
                 ) : (

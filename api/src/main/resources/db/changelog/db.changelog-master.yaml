@@ -25,3 +25,7 @@ databaseChangeLog:
       file: db/changelog/migrations/012-complete-scheduling.sql
   - include:
       file: db/changelog/migrations/013-account.sql
+  - include:
+      file: db/changelog/migrations/014-public-services.sql
+  - include:
+      file: db/changelog/migrations/015-public-services-data.sql

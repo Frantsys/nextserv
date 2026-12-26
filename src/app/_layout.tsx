@@ -41,6 +41,7 @@ const TITLES: Record<string, string> = {
   "/account/family": "Família",
   "/account/notifications": "Avisos",
   "/account/privacy": "Privacidade",
+  "/public/guides": "Como fazer",
   "/places": "Meus locais",
   "/places/new": "Cadastrar local",
 };
@@ -48,7 +49,7 @@ const TITLES: Record<string, string> = {
 function titleOf(path: string) {
   if (path === "/") return "NextServ";
   const screen = TITLES[path]
-    ?? (path.endsWith("/schedules") ? "Agendamentos" : path.startsWith("/places/") ? "Editar local" : path.startsWith("/establishment/") ? "Local" : "Página não encontrada");
+    ?? (path.endsWith("/schedules") ? "Agendamentos" : path.startsWith("/places/") ? "Editar local" : path.startsWith("/establishment/") ? "Local" : path.startsWith("/public/guides/") ? "Guia" : path.startsWith("/public/") ? "Serviço público" : "Página não encontrada");
   return `${screen} · NextServ`;
 }
 
@@ -197,6 +198,18 @@ export default function RootLayout() {
         options={{ title: "Detalhes", headerShown: false }}
       />
 
+      <Stack.Screen
+        name="public/[id]"
+        options={{ title: "Serviço público", headerShown: false }}
+      />
+      <Stack.Screen
+        name="public/guides/index"
+        options={{ title: "Como fazer", headerShown: false }}
+      />
+      <Stack.Screen
+        name="public/guides/[id]"
+        options={{ title: "Guia", headerShown: false }}
+      />
       <Stack.Screen
         name="+not-found"
         options={{ title: "Página não encontrada", headerShown: false }}

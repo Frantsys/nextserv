@@ -50,6 +50,10 @@ export function formatPhone(text: string) {
     return digits.replace(/^(\d{2})(\d)/, "($1) $2").replace(digits.length > 10 ? /(\d{5})(\d{1,4})$/ : /( \d{4})(\d{1,4})$/, "$1-$2");
 }
 
+/** Telefone de órgão público: os curtos, como "135", ficam como são. */
+export const formatServicePhone = (phone: string) => (phone.length < 10 ? phone : formatPhone(phone));
+
+console.assert(["135", "8334215418"].map(formatServicePhone).join("|") === "135|(83) 3421-5418", "formatServicePhone");
 console.assert(["83", "839", "8334210000", "83999990000", "08001234567"].map(formatPhone).join("|") === "83|(83) 9|(83) 3421-0000|(83) 99999-0000|0800 123 4567", "formatPhone");
 console.assert(formatPrice(40) === "R$\u00A040,00" && formatPrice(1234.5) === "R$\u00A01.234,50" && formatPrice(1234567) === "R$\u00A01.234.567,00", "formatPrice");
 console.assert([40, 60, 90].map(formatDuration).join() === "40 min,1 h,1 h 30 min", "formatDuration");

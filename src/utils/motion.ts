@@ -23,5 +23,5 @@ export const stagger = (index: number) => (index % 8) * 35;
  * Entrada de uma tela na web, onde a navegação não tem transição. No aparelho, quem anima é o navegador nativo.
  * Em CSS (app/+html), para valer desde o HTML pronto e se repetir quando a tela volta a aparecer.
  */
-export const pageEnter = (kind: "rise" | "side" | "drop" | "pin") =>
+export const pageEnter = (kind: "fade" | "rise" | "side" | "drop" | "pin") =>
     Platform.OS === "web" ? { dataSet: { enter: kind } } : {};

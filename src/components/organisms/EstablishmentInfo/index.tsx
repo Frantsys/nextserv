@@ -16,7 +16,7 @@ import { ApiError } from "@/services/api";
 import { setFavorite, useFavoriteIds } from "@/services/favorites";
 import { useSignedIn } from "@/services/session";
 import { colors, typography } from "@/theme";
-import { EstablishmentDetails } from "@/types";
+import { EstablishmentPreview } from "@/types";
 import { categoryIcon } from "@/utils/category";
 import { formatAddress, formatPhone, formatRating } from "@/utils/format";
 import { openPhone, openRoute } from "@/utils/route";
@@ -26,7 +26,8 @@ import { showToast } from "@/utils/toast";
 const subtle = colors.subtle_foreground["DEFAULT"];
 
 type EstablishmentInfoProps = {
-    item: EstablishmentDetails
+    /** Sem os detalhes, mostra o que já se sabe e o carregamento do resto. */
+    item: EstablishmentPreview
     /** Vem da página, que já busca os favoritos junto com o local. */
     favoriteIds: ReturnType<typeof useFavoriteIds>
     /** Serviço que está sendo agendado. */
@@ -89,11 +90,11 @@ export function EstablishmentInfo({ item, favoriteIds: [favorites, setFavorites]
             </View>
             <View style={styles.inline}>
                 <Clock size={20} color={subtle} />
-                <Txt variant="label" color={item.open_now ? colors.secondary_text["DEFAULT"] : subtle}>{item.open_now ? "Aberto agora" : "Fechado agora"}</Txt>
+                {item.open_now === undefined ? <Skeleton width={96} height={14} /> : <Txt variant="label" color={item.open_now ? colors.secondary_text["DEFAULT"] : subtle}>{item.open_now ? "Aberto agora" : "Fechado agora"}</Txt>}
             </View>
             {item.description && <Txt>{item.description}</Txt>}
             <View style={styles.actions}>
-                <Button variant="outline" label="Como chegar" icon={<Navigation size={20} color={colors.foreground["DEFAULT"]} />} onPress={() => openRoute(item)} style={styles.action} />
+                <Button variant="outline" label="Como chegar" icon={<Navigation size={20} color={colors.foreground["DEFAULT"]} />} onPress={() => openRoute(`${item.latitude},${item.longitude}`)} style={styles.action} />
                 {item.phone && (
                     <Button
                         variant="outline"
@@ -118,7 +119,7 @@ export function EstablishmentInfo({ item, favoriteIds: [favorites, setFavorites]
             ))}
             <View style={styles.divider}><Divider /></View>
             <Txt variant="h2" level={2}>Horário de funcionamento</Txt>
-            <WeekHours hours={item.opening_hours} />
+            {item.opening_hours ? <WeekHours hours={item.opening_hours} /> : <Skeleton width="100%" height={216} radius={12} />}
             <View style={styles.divider}><Divider /></View>
             <Txt variant="h2" level={2}>Avaliações</Txt>
             <Reviews establishmentId={id} />

@@ -1,6 +1,7 @@
 import { Flower2, GraduationCap, HeartPulse, LucideIcon, PawPrint, Scissors, Sparkles, Store, Wrench } from "@/icons";
 
-const normalize = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+/** Sem acento nem maiúscula, para comparar. */
+export const normalize = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
 
 // Map, e não objeto: a categoria é texto livre e poderia ser "constructor"
 const ICONS = new Map<string, LucideIcon>([

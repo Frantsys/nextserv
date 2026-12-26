@@ -1,14 +1,16 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
-import { Search } from "@/icons";
+import { BookOpen, Landmark, Search } from "@/icons";
 import { Button } from "@/components/atoms/Button";
 import { IconButton } from "@/components/atoms/IconButton";
 import { Skeleton } from "@/components/atoms/Skeleton";
 import { Txt } from "@/components/atoms/Txt";
 import { AgainItem } from "@/components/molecules/AgainItem";
 import { CategoryGrid } from "@/components/molecules/CategoryGrid";
+import { EmergencyPhones } from "@/components/molecules/EmergencyPhones";
 import { InputGroup } from "@/components/molecules/InputGroup";
+import { LinkRow } from "@/components/molecules/LinkRow";
 import { LoadError } from "@/components/molecules/LoadError";
 import { Section } from "@/components/molecules/Section";
 import { AccountButton } from "@/components/organisms/AccountButton";
@@ -53,7 +55,7 @@ export function HomePage() {
     const firstName = signedIn && account.data?.username.trim().split(/\s+/)[0];
 
     /** `at` muda a cada toque: repetir o mesmo atalho também vale. */
-    const explore = (params: { query?: string; category?: string; favorites?: string; sort?: string } = {}) =>
+    const explore = (params: { query?: string; category?: string; favorites?: string; sort?: string; kind?: "public" } = {}) =>
         slideTabs("next", () => router.navigate({ pathname: "/(tabs)/search", params: { ...params, at: String(Date.now()) } }));
 
     return (
@@ -135,6 +137,20 @@ export function HomePage() {
                         : <CategoryGrid categories={categories.data?.slice(0, MAX_CATEGORIES)} onOpen={(category) => explore({ category })} />}
                 </Section>
             )}
+            <Section title="Serviços públicos">
+                <View style={styles.card}>
+                    <LinkRow
+                        icon={Landmark}
+                        title="Órgãos públicos de Patos"
+                        text="Saúde, documentos, justiça, segurança e mais"
+                        onPress={() => explore({ kind: "public" })}
+                    />
+                    <LinkRow icon={BookOpen} title="Como fazer" text="Documentos, custo e onde ir" onPress={() => router.push("/public/guides")} />
+                </View>
+            </Section>
+            <Section title="Emergência">
+                <EmergencyPhones />
+            </Section>
             {recent.length > 0 && (
                 <Section title="Agendar de novo">
                     {recent.map((schedule) => (

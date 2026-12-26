@@ -95,6 +95,9 @@ Prefixo `/v1/api`.
 | `GET /favorites` | token | Ids dos favoritos |
 | `PUT` e `DELETE /favorites/{establishmentId}` | token | Marca e desmarca |
 | `GET /establishments/{id}/reviews?page=&size=` | público | Avaliações com comentário, da mais recente à mais antiga; total em `X-Total-Count` |
+| `GET /public-places` | público | Todos os órgãos públicos de Patos, por nome |
+| `GET /public-places/{id}` | público | Um órgão |
+| `GET /public-guides` | público | Guias "Como fazer", por título |
 | `GET /schedules?from=&to=&canceled=` | token | Agendamentos da conta; `canceled=true` traz também os cancelados |
 | `POST /schedules` | token | Agenda `{serviceId, day, start_time, personId}`; `personId` é opcional |
 | `DELETE /schedules/{id}` | token | Cancela, antes do início |
@@ -151,13 +154,19 @@ Todo erro tem o mesmo formato:
 - **CORS**: a versão web só funciona nas origens de `CORS_ALLOWED_ORIGINS`, com esquema e porta exatos; as demais recebem 403. O navegador pode ler `X-Total-Count` e `Retry-After`, e cookies não são aceitos. O app nativo não depende disso.
 - O corpo das requisições é limitado a 64 KB.
 
+## Serviços públicos
+
+Os órgãos e guias são de Patos e entram pela migração `015`, com a fonte (`source`) e a data da consulta (`checked_on`) de cada um. Campo `null` é o que a fonte não informa. `type` é `clinic` (posto de saúde), `health`, `social`, `documents`, `justice`, `safety` ou `citizen`. `phone` pode ser curto, como `135`.
+
+A atualização é manual: crie outra migração com um `UPDATE` pelo `name`, trocando também `checked_on`. Não altere a `015`, que já rodou.
+
 ## Horário de funcionamento
 
 Fica na tabela `opening_hours`, com um ou mais períodos por dia da semana (1 é segunda, 7 é domingo). Dia sem período é fechado, e por isso o cadastro de um local exige pelo menos um período. Quem fecha à meia-noite usa `closes_at` `24:00`; se passar dela, o resto entra como um período do dia seguinte.
 
 ## Módulos
 
-Pacotes em `com.unixforge.nextserv`: `auth`, `establishment`, `favorite`, `schedule` e `shared` (erros, segurança e configuração). Um módulo só usa outro pela interface pública dele. Quem guarda algo de cada conta implementa `AccountData`, de `shared`, para entrar no arquivo baixado e na exclusão. O `ModularityTests` verifica os limites.
+Pacotes em `com.unixforge.nextserv`: `auth`, `establishment`, `favorite`, `publicservice`, `schedule` e `shared` (erros, segurança e configuração). Um módulo só usa outro pela interface pública dele. Quem guarda algo de cada conta implementa `AccountData`, de `shared`, para entrar no arquivo baixado e na exclusão. O `ModularityTests` verifica os limites.
 
 Cada módulo de negócio é dividido em camadas, e `LayeredArchitectureTests` impede que uma pule a outra:
 

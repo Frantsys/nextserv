@@ -2,7 +2,7 @@ import { useState } from "react";
 import { request, requestPage } from "@/services/api";
 import { Coords } from "@/hooks/useLocation";
 import { useToken } from "@/services/session";
-import { Category, EstablishmentDetails, EstablishmentSearchResultDto, Review } from "@/types";
+import { Category, EstablishmentDetails, EstablishmentPreview, EstablishmentSearchResultDto, Review } from "@/types";
 import { DEFAULT_CITY } from "@/utils/city";
 import { useQuery } from "@/hooks/useQuery";
 
@@ -22,6 +22,14 @@ export type Filters = {
 }
 
 const NO_FILTERS: Filters = {};
+
+// o que as buscas já trouxeram de cada local: a página dele abre com isso, sem esperar a rede
+const known = new Map<string, EstablishmentPreview>();
+
+function remember<T extends EstablishmentPreview>(item: T) {
+    known.set(item.id, { ...known.get(item.id), ...item });
+    return item;
+}
 
 type Search = {
     query?: string
@@ -60,6 +68,7 @@ export function useEstablishments({ query = "", coords, favorites = false, area 
                 ...filters, sort: byRating ? "rating" : undefined, page, size: PAGE_SIZE,
             })));
         const items = results.flatMap((page) => page.items);
+        items.forEach(remember);
         return { query, items: coords ? items : items.map(withoutDistance), total: results[0].total };
     }, ready ? scope : null);
 
@@ -83,7 +92,9 @@ export function useEstablishments({ query = "", coords, favorites = false, area 
 export const useCategories = () => useQuery("categories", () => request<Category[]>("/establishments/categories"));
 
 export function useEstablishment(id: string) {
-    return useQuery(`${id} ${useToken()}`, () => request<EstablishmentDetails>(`/establishments/${encodeURIComponent(id)}`), id);
+    const query = useQuery(`${id} ${useToken()}`, async () => remember(await request<EstablishmentDetails>(`/establishments/${encodeURIComponent(id)}`)), id);
+    const item: EstablishmentPreview | undefined = query.data ?? known.get(id);
+    return { ...query, item };
 }
 
 /** As avaliações com comentário, da mais recente à mais antiga. */

@@ -40,7 +40,7 @@ export function NextAppointment({ schedule, onOpen }: { schedule: Schedule; onOp
                     label="Como chegar"
                     icon={<Navigation size={20} color={white} />}
                     disabled={!place}
-                    onPress={() => place && openRoute(place)}
+                    onPress={() => place && openRoute(`${place.latitude},${place.longitude}`)}
                     style={styles.action}
                 />
             </View>
